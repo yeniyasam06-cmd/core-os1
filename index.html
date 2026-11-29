@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#06080B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Core-OS v4.4 Lite | S23 Adaptive Closed-Loop VBT Engine</title>
+<style>
+:root {
+  --bg: #06080B; --card: #10141A; --card2: #171D26; --border: #24303E;
+  --neon: #39FF14; --neon-dim: rgba(57, 255, 20, 0.13);
+  --yellow: #FFD600; --yellow-dim: rgba(255, 214, 0, 0.15);
+  --orange: #FF6B00; --orange-dim: rgba(255, 107, 0, 0.16);
+  --red: #FF2E4C; --red-dim: rgba(255, 46, 76, 0.18);
+  --cyan: #00E5FF; --cyan-dim: rgba(0, 229, 255, 0.13);
+  --purple: #B388FF; --text: #EFF4F9; --muted: #8495A6;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; overscroll-behavior: none;
+}
+.wrap { max-width: 530px; margin: 0 auto; padding: 10px 10px 92px; }
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 2px 9px; border-bottom: 1px solid var(--border); margin-bottom: 8px; gap: 6px;
+}
+.brand { font-size: 18px; font-weight: 900; letter-spacing: 0.6px; }
+.brand span { color: var(--neon); }
+.sub { font-size: 9.5px; color: var(--muted); font-family: monospace; letter-spacing: 0.3px; }
+.badge {
+  font-size: 9.5px; font-weight: 800; padding: 3px 7px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--card2); color: var(--muted);
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.badge.ok { border-color: var(--neon); color: var(--neon); background: var(--neon-dim); }
+.badge.yel { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-dim); }
+.badge.warn { border-color: var(--orange); color: var(--orange); background: var(--orange-dim); }
+.badge.err { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+.badge.cyn { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+.sensor-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 9px; }
+.tab {
+  background: var(--card); border: 1px solid var(--border); color: var(--muted);
+  padding: 9px 3px; border-radius: 10px; font-size: 10.5px; font-weight: 800;
+  text-align: center; cursor: pointer;
+}
+.tab.active { border-color: var(--neon); color: var(--neon); background: var(--neon-dim); }
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 13px; padding: 10px; margin-bottom: 8px;
+}
+.card-title {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--muted); font-weight: 800; margin-bottom: 6px;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.alert-box {
+  border: 1px solid var(--orange); background: var(--orange-dim); border-radius: 10px;
+  padding: 8px 10px; font-size: 11px; line-height: 1.42; margin-bottom: 8px; color: #FFD9BA;
+}
+.alert-box strong { color: var(--orange); }
+.alert-box.blocked { border-color: var(--red); background: var(--red-dim); color: #FFD0D8; }
+.alert-box.blocked strong { color: var(--red); }
+.alert-box.info { border-color: var(--cyan); background: var(--cyan-dim); color: #CCF7FF; }
+.alert-box.info strong { color: var(--cyan); }
+.alert-box.ok { border-color: var(--neon); background: var(--neon-dim); color: #D8FFD0; }
+.alert-box.ok strong { color: var(--neon); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.stat {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 9px; padding: 7px 4px; text-align: center;
+}
+.stat .val { font-size: 16px; font-weight: 900; font-family: monospace; color: var(--text); }
+.stat .val.neon { color: var(--neon); }
+.stat .val.yel { color: var(--yellow); }
+.stat .val.orange { color: var(--orange); }
+.stat .val.red { color: var(--red); }
+.stat .val.cyan { color: var(--cyan); }
+.stat .val.purple { color: var(--purple); }
+.stat .lbl { font-size: 9px; color: var(--muted); margin-top: 2px; text-transform: uppercase; font-weight: 700; }
+.set-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+.set-pill {
+  flex: 1 1 0%; min-width: 48px; padding: 7px 3px; text-align: center;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--card2);
+  font-family: monospace; font-size: 11.5px; font-weight: 800; color: var(--muted);
+}
+.set-pill.current { border-color: var(--neon); color: var(--neon); background: var(--neon-dim); }
+.set-pill.done { border-color: #2B6B22; color: #8BE67A; background: rgba(57, 255, 20, 0.06); }
+.set-pill.adapted { border-style: dashed; border-color: var(--cyan); }
+.chart-card {
+  background: #0A0E13; border: 1px solid var(--border);
+  border-radius: 12px; padding: 7px 8px 5px; margin-bottom: 8px;
+}
+.chart-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 9.5px; font-family: monospace; color: var(--muted); margin-bottom: 4px; gap: 6px;
+}
+#vlCanvas { width: 100%; height: 112px; display: block; border-radius: 6px; }
+#cnsPad {
+  width: 100%; padding: 11px 10px; border-radius: 12px;
+  border: 1.5px dashed var(--cyan); background: rgba(0, 229, 255, 0.07);
+  text-align: center; cursor: pointer; touch-action: none;
+}
+#cnsPad.running { border-style: solid; border-color: var(--neon); background: var(--neon-dim); }
+#cnsBig { font-size: 26px; font-weight: 900; font-family: monospace; color: var(--cyan); }
+#cnsPad.running #cnsBig { color: var(--neon); }
+.cns-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; gap: 6px; }
+.mini-link {
+  font-size: 9.5px; font-weight: 800; color: var(--muted); background: var(--card2);
+  border: 1px solid var(--border); border-radius: 6px; padding: 3px 7px; cursor: pointer;
+}
+.mini-link:active { opacity: 0.75; }
+#touchPad {
+  width: 100%; min-height: 204px; border-radius: 18px; border: 2.5px solid var(--neon);
+  background: radial-gradient(circle, rgba(57, 255, 20, 0.12), #0A0E13 74%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; cursor: pointer; position: relative; overflow: hidden;
+  touch-action: none; transition: transform 0.05s, border-color 0.14s, background 0.14s;
+  margin-bottom: 8px; padding: 12px;
+}
+#touchPad.pressed { transform: scale(0.985); filter: brightness(1.22); }
+#touchPad.st-1 { border-color: var(--yellow); background: radial-gradient(circle, rgba(255, 214, 0, 0.16), #121008 75%); }
+#touchPad.st-2 { border-color: var(--orange); background: radial-gradient(circle, rgba(255, 107, 0, 0.22), #150C06 75%); }
+#touchPad.st-3 { border-color: var(--red); background: radial-gradient(circle, rgba(255, 46, 76, 0.28), #1A080C 75%); }
+#touchPad.rest-mode { border-color: var(--cyan); background: radial-gradient(circle, rgba(0, 229, 255, 0.15), #071216 75%); }
+#touchPad.stop-mode { border-color: var(--red); background: var(--red-dim); }
+#stateBanner {
+  font-size: 10.5px; font-weight: 900; letter-spacing: 0.7px; padding: 3px 10px;
+  border-radius: 99px; margin-bottom: 5px; text-transform: uppercase;
+  border: 1px solid var(--neon); color: var(--neon); background: rgba(0, 0, 0, 0.45);
+}
+#touchPad.st-1 #stateBanner { border-color: var(--yellow); color: var(--yellow); }
+#touchPad.st-2 #stateBanner { border-color: var(--orange); color: var(--orange); }
+#touchPad.st-3 #stateBanner, #touchPad.stop-mode #stateBanner { border-color: var(--red); color: var(--red); }
+#touchPad.rest-mode #stateBanner { border-color: var(--cyan); color: var(--cyan); }
+#repBig { font-size: 76px; font-weight: 900; line-height: 1; font-family: monospace; color: var(--neon); }
+#touchPad.st-1 #repBig { color: var(--yellow); }
+#touchPad.st-2 #repBig { color: var(--orange); }
+#touchPad.st-3 #repBig, #touchPad.stop-mode #repBig { color: var(--red); }
+#touchPad.rest-mode #repBig { color: var(--cyan); font-size: 58px; }
+#padHint { font-size: 12px; color: var(--text); font-weight: 800; margin-top: 5px; }
+#padSub { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: monospace; }
+.btn {
+  width: 100%; padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--card2); color: var(--text); font-size: 12px; font-weight: 800;
+  cursor: pointer; text-align: center;
+}
+.btn:active { opacity: 0.8; }
+.btn.primary { background: var(--neon); color: #050806; border-color: var(--neon); }
+.btn.cyan { background: var(--cyan); color: #041014; border-color: var(--cyan); }
+.btn.orange { background: var(--orange); color: #0B0602; border-color: var(--orange); }
+.btn.danger { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+.btn.yel { background: var(--yellow-dim); color: var(--yellow); border-color: var(--yellow); }
+.btn.sm { padding: 7px 5px; font-size: 10.5px; border-radius: 8px; }
+.row { display: flex; gap: 6px; align-items: center; }
+.row > * { flex: 1 1 0%; }
+label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+input, select {
+  width: 100%; background: #090C10; color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 8px; font-size: 12px; font-family: inherit; user-select: text;
+}
+input:focus, select:focus { outline: none; border-color: var(--neon); }
+.rx-box {
+  border: 1px solid var(--neon);
+  background: linear-gradient(135deg, rgba(57, 255, 20, 0.1), rgba(0, 229, 255, 0.06));
+  border-radius: 12px; padding: 10px; margin-bottom: 8px;
+}
+.rx-sets { font-size: 18px; font-weight: 900; font-family: monospace; color: var(--neon); margin: 4px 0; }
+.rx-why { font-size: 11px; color: #CFE4F5; line-height: 1.42; }
+.done-box {
+  border: 1.5px solid var(--neon);
+  background: linear-gradient(160deg, rgba(57,255,20,0.13), rgba(16,20,26,0.96) 65%);
+  border-radius: 14px; padding: 12px; margin-bottom: 9px; display: none;
+}
+.done-title { font-size: 13px; font-weight: 900; color: var(--neon); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+.done-row { font-size: 11px; line-height: 1.5; color: #DDF5E0; margin-bottom: 7px; }
+.mob-box {
+  background: #0B1117; border: 1px solid #263B4D; border-radius: 9px;
+  padding: 8px; margin-bottom: 8px; font-size: 10.5px; color: #BFD8EC; line-height: 1.45;
+}
+.mob-box strong { color: var(--cyan); }
+.draft-box {
+  border: 1px solid var(--cyan); background: var(--cyan-dim); border-radius: 11px;
+  padding: 8px 10px; margin-bottom: 8px; display: none;
+}
+.log-item {
+  border: 1px solid var(--border); background: var(--card2);
+  border-radius: 10px; padding: 9px; margin-bottom: 6px; font-size: 11px;
+}
+.log-head { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 3px; gap: 6px; }
+.mono { font-family: monospace; }
+.sci-box {
+  font-size: 11px; color: var(--muted); line-height: 1.48;
+  background: #0A0E13; border: 1px solid var(--border); border-radius: 9px; padding: 9px;
+}
+.sci-box strong { color: var(--text); }
+.sci-box code { color: var(--cyan); background: #131C26; padding: 1px 4px; border-radius: 4px; }
+.toast {
+  position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+  background: #17212C; border: 1px solid var(--neon); color: var(--text);
+  padding: 9px 14px; border-radius: 10px; font-size: 11.5px; font-weight: 700;
+  z-index: 999; display: none; max-width: 94%; text-align: center;
+  box-shadow: rgba(0, 0, 0, 0.7) 0 6px 24px;
+}
+.modal-bg {
+  display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86);
+  z-index: 900; padding: 14px; overflow: auto;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">CORE-<span>OS</span> v4.4 <span style="font-size:11px; color:var(--cyan);">LITE</span></div>
+      <div class="sub">SAF POINTER VBT • 90 SN BAZ DİNLENME • BANISTER-KALMAN</div>
+    </div>
+    <div id="envBadge" class="badge ok">KONTROL EDİLİYOR</div>
+  </header>
+
+  <div class="sensor-bar" id="sensorBar"></div>
+  <div id="originAlert" class="alert-box info" style="display:none;"></div>
+
+  <!-- Yarım Kalan Seans Kurtarma Bandı -->
+  <div id="draftBanner" class="draft-box">
+    <div style="font-size:11px; font-weight:800; color:var(--cyan); margin-bottom:5px;" id="draftText">Yarım kalan seans kurtarıldı.</div>
+    <div class="row">
+      <button type="button" class="btn sm cyan" id="btnKeepDraft">KALDIĞIM YERDEN DEVAM</button>
+      <button type="button" class="btn sm danger" id="btnDropDraft">SIFIRLA (BAŞTAN BAŞLA)</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="mainTabs">
+    <div class="tab active" data-tab="train">ANTRENMAN</div>
+    <div class="tab" data-tab="adapt">ADAPTİF MOTOR</div>
+    <div class="tab" data-tab="logs">KAYITLAR</div>
+    <div class="tab" data-tab="setup">AYAR / YEDEK</div>
+  </div>
+
+  <!-- TAB 1: ANTRENMAN -->
+  <div id="tab-train" class="panel active">
+
+    <!-- Bugün Tamamlandı -> Sıradaki Gün Geçiş Kartı -->
+    <div id="todayDoneCard" class="done-box">
+      <div class="done-title">
+        <span>✓ BUGÜNKÜ ANTRENMAN TAMAMLANDI</span>
+        <span class="badge ok" id="doneStreakBadge">SERİ: 1/5</span>
+      </div>
+      <div class="done-row" id="doneSummaryBody"></div>
+      <div class="rx-box" style="margin-bottom:8px; padding:8px 9px;">
+        <div class="card-title" style="color:var(--neon); margin-bottom:2px;">
+          <span>SIRADAKİ GÜN (YARIN) REÇETESİ</span>
+          <span class="badge cyn" id="doneNextMode">--</span>
+        </div>
+        <div class="rx-sets" id="doneNextSets" style="font-size:16px;">--</div>
+        <div class="mono" style="font-size:10.5px; color:var(--cyan);" id="doneNextMeta">--</div>
+      </div>
+      <div class="mob-box">
+        <strong>2 Dk Omuz &amp; Duruş Denge Rutini (10 Saat Sürüş + İtiş Koruması):</strong><br>
+        • Kapı eşiğinde göğüs açma: <code>2 × 30 sn</code> (ön omuz gerginliğini çözer)<br>
+        • Ayakta kürek kemiği sıkıştırma (scapular retraction): <code>2 × 15 tekrar</code> (2 sn sıkılı tut)
+      </div>
+      <div class="row">
+        <button type="button" class="btn sm primary" id="btnCopyTodayLog">BUGÜNÜN LOGUNU KOPYALA</button>
+        <button type="button" class="btn sm" id="btnUnlockExtra">EK SEANS AÇ</button>
+      </div>
+    </div>
+
+    <!-- Aktif Antrenman Alanı -->
+    <div id="workoutArea">
+      <div class="card" style="padding:9px;">
+        <div class="card-title" style="margin-bottom:5px;">
+          <span>GÜNLÜK BİYOLOJİK GİRİŞ &amp; CNS TESTİ</span>
+          <span class="badge ok" id="rxModeBadge">STABİL ADAPTASYON</span>
+        </div>
+        <div class="grid3" style="margin-bottom:7px;">
+          <div>
+            <label>Mesai / Uyku</label>
+            <select id="rdFatigue">
+              <option value="fresh">Dinç</option>
+              <option value="normal" selected>Normal</option>
+              <option value="heavy">Ağır Mesai</option>
+            </select>
+          </div>
+          <div>
+            <label>NRT / CNS</label>
+            <select id="rdNRT">
+              <option value="stable">Stabil</option>
+              <option value="wave">Dalgalı (NRT)</option>
+            </select>
+          </div>
+          <div>
+            <label>Sol Başparmak</label>
+            <select id="rdWound">
+              <option value="clean">Temiz / Kuru</option>
+              <option value="sensitive" selected>Hassas (İzole)</option>
+              <option value="suspect">Sızıntı (BLOK)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 10s CNS Finger Tap Test -->
+        <div id="cnsPad">
+          <div class="row" style="justify-content:space-between; align-items:center;">
+            <div style="text-align:left; flex:2;">
+              <div style="font-size:10.5px; font-weight:900; color:var(--cyan);">10 SN CNS PARMAK HIZ TESTİ (OPSİYONEL • MİN. 15)</div>
+              <div id="cnsSub" style="font-size:10px; color:var(--muted); font-family:monospace;">Başlamak için seri dokun • Baz: Kalibre edilmedi</div>
+            </div>
+            <div id="cnsBig" style="flex:0.8; text-align:right;">TAP</div>
+          </div>
+        </div>
+        <div class="cns-tools">
+          <span id="cnsMeta" class="mono" style="font-size:9.5px; color:var(--muted);">Bugün test: Yapılmadı</span>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="mini-link" id="btnCancelCNS">Testi İptal Et</button>
+            <button type="button" class="mini-link" id="btnResetCNS">CNS Baz Sıfırla</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-box" id="safetyBanner"></div>
+
+      <div class="card" style="padding:9px;">
+        <div class="card-title" style="margin-bottom:4px;">
+          <span id="activePlanTitle">Bugün: STABİL ADAPTASYON</span>
+          <span class="mono" id="targetMeta">Teff=22.1 | VL %20 | 90s</span>
+        </div>
+        <div class="set-pills" id="setPills"></div>
+      </div>
+
+      <!-- Real-Time High-DPI VBT Fatigue Curve -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <span>CANLI YORGUNLUK EĞRİSİ (ASİMETRİK EWMA + DURAKSAMA FİLTRESİ)</span>
+          <span id="chartReadout" style="color: var(--neon);">Baz: -- | CV: %0 | Eğim: +0</span>
+        </div>
+        <canvas id="vlCanvas"></canvas>
+      </div>
+
+      <!-- Precision Pointer Pad -->
+      <div id="touchPad">
+        <div id="stateBanner">TAZE • OPTİMAL HIZ</div>
+        <div id="repBig">0</div>
+        <div id="padHint">SET 1 HAZIR • DOKUNARAK BAŞLA</div>
+        <div id="padSub">Döngü: -- | Dip: -- | CV: %0 | Kalan: --</div>
+      </div>
+
+      <div class="grid4" style="margin-bottom:8px;">
+        <div class="stat">
+          <div class="val neon" id="statTarget">--</div>
+          <div class="lbl">Set Hedef</div>
+        </div>
+        <div class="stat">
+          <div class="val neon" id="statTrendVL">%0</div>
+          <div class="lbl">Eğri VL</div>
+        </div>
+        <div class="stat">
+          <div class="val cyan" id="statPred">--</div>
+          <div class="lbl">Tahmin eRIR</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="statTotal">0</div>
+          <div class="lbl">Toplam</div>
+        </div>
+      </div>
+
+      <div class="card" id="restCard" style="display:none;">
+        <div class="card-title">
+          <span>GERÇEK SÜRE TAKİPLİ DİNLENME (60–150 SN SUBMAKSİMAL)</span>
+          <span class="mono" id="restReason" style="color:var(--cyan);">Standart (90s)</span>
+        </div>
+        <div class="grid4" style="margin-bottom:6px;">
+          <button type="button" class="btn sm rest-preset" data-sec="60">60 sn</button>
+          <button type="button" class="btn sm rest-preset" data-sec="75">75 sn</button>
+          <button type="button" class="btn sm rest-preset" data-sec="90">90 sn</button>
+          <button type="button" class="btn sm rest-preset" data-sec="120">120 sn</button>
+        </div>
+        <div class="row">
+          <button type="button" class="btn sm" id="btnRestMinus">-15 sn</button>
+          <button type="button" class="btn sm" id="btnRestPlus">+15 sn</button>
+          <button type="button" class="btn sm primary" id="btnRestDone">BİTİR &amp; SETE GEÇ</button>
+        </div>
+      </div>
+
+      <!-- Set Kontrol Satırı -->
+      <div class="row" style="margin-bottom:6px;">
+        <button type="button" class="btn primary" id="btnFinishSet">SETİ BİTİR &amp; DİNLEN</button>
+        <button type="button" class="btn sm" id="btnUndoRep" style="max-width:74px;">-1 GERİ</button>
+        <button type="button" class="btn sm yel" id="btnResetSet" style="max-width:96px;">SETİ SIFIRLA</button>
+      </div>
+
+      <!-- Seans Kontrol Satırı (Kaydet / Kaydetmeden Sıfırla / Stop-Loss) -->
+      <div class="row">
+        <button type="button" class="btn orange" id="btnFinishSession">KAYDET &amp; YARINA GEÇ</button>
+        <button type="button" class="btn sm" id="btnDiscardSession" style="max-width:98px;">SEANSI SIFIRLA</button>
+        <button type="button" class="btn sm danger" id="btnStopLoss" style="max-width:84px;">STOP-LOSS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ADAPTİF MOTOR -->
+  <div id="tab-adapt" class="panel">
+    <div class="rx-box">
+      <div class="card-title" style="color:var(--neon); margin-bottom:2px;">
+        <span>OTOMATİK SIRADAKİ GÜN REÇETESİ (KAPALI DÖNGÜ)</span>
+        <span class="badge ok" id="nextModePill">--</span>
+      </div>
+      <div class="rx-sets" id="nextSetsText">--</div>
+      <div class="mono" style="font-size:11px; color:var(--cyan); margin-bottom:5px;" id="nextMetaText">--</div>
+      <div class="rx-why" id="nextReasonText">--</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>BANISTER FİTNESS–YORGUNLUK &amp; KALMAN DURUM VEKTÖRÜ</span></div>
+      <div class="grid3" style="margin-bottom:7px;">
+        <div class="stat">
+          <div class="val neon" id="mTeff">22.1</div>
+          <div class="lbl">Kalman T_eff</div>
+        </div>
+        <div class="stat">
+          <div class="val cyan" id="mCTL">42.2</div>
+          <div class="lbl">Fitness (CTL 28g)</div>
+        </div>
+        <div class="stat">
+          <div class="val orange" id="mATL">39.5</div>
+          <div class="lbl">Yorgunluk (ATL 6g)</div>
+        </div>
+      </div>
+      <div class="grid3">
+        <div class="stat">
+          <div class="val neon" id="mTSB">+2.7</div>
+          <div class="lbl">Form (TSB = F-A)</div>
+        </div>
+        <div class="stat">
+          <div class="val purple" id="mCNS">--</div>
+          <div class="lbl">CNS Baz Hızı</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="mRestBase">90s</div>
+          <div class="lbl">Baz Dinlenme</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>DİNLENME GÜNÜ &amp; MOTOR KONTROLÜ</span></div>
+      <div class="row" style="margin-bottom:7px;">
+        <button type="button" class="btn sm cyan" id="btnSimRestDay">+1 DİNLENME GÜNÜ İŞLE (ATL DÜŞÜR)</button>
+        <button type="button" class="btn sm" id="btnResetEngine">MOTORU SIFIRLA (T=22)</button>
+      </div>
+      <div class="sci-box">
+        <strong>v4.4 Lite Dinlenme &amp; Çekirdek Kalibrasyonu:</strong><br>
+        1. <strong>90 sn Submaksimal PCr Kalibrasyonu:</strong> <code>%20 VL (RIR 2–3)</code> vücut ağırlığı şınavında fosfokreatin (PCr) <code>75–90 sn</code>'de %85–95 yenilenir; eski <code>135 sn</code> tabanı <strong>90 sn</strong>'ye çekildi (hızlı ön ayarlar: <code>60 / 75 / 90 / 120 sn</code>).<br>
+        2. <strong>Dinamik Aralığı Koruma:</strong> Set çok taze biterse <code>-15 sn (75 sn)</code>, erken Kırmızı Kilit gelirse <code>+20 sn (110 sn)</code> uygulanır; üst sınır <code>210 sn</code> protokol uyumlu korunur.<br>
+        3. <strong>Temiz 29 Kasım Başlangıcı:</strong> v4.3/v4.2'den geçişte bugünkü (<code>2026-11-29</code>) test amaçlı parmak dokunma kaydı/taslağı otomatik temizlenir; Set 1 hemen hazır açılır.<br>
+        4. <strong>Duraksama Filtresi &amp; Sıfırlama:</strong> Uzun duraksamalar sahte Kırmızı Kilit yakmaz; <code>SETİ SIFIRLA</code> / <code>SEANSI SIFIRLA</code> / <code>SON KAYDI GERİ AL</code> aktiftir.
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: KAYITLAR -->
+  <div id="tab-logs" class="panel">
+    <div class="card">
+      <div class="card-title"><span>SOHBETE KOPYALA &amp; HATA GERİ ALMA</span></div>
+      <div class="row" style="margin-bottom:6px;">
+        <button type="button" class="btn primary" id="btnCopyLast">SON SEANSI SOHBETE KOPYALA</button>
+      </div>
+      <div class="row" style="margin-bottom:6px;">
+        <button type="button" class="btn sm danger" id="btnUndoLastSave">SON KAYDI SİL &amp; MOTORU GERİ AL</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn sm" id="btnExportJSON">JSON YEDEK İNDİR</button>
+        <button type="button" class="btn sm" id="btnImportJSON">JSON YEDEK YÜKLE</button>
+        <input type="file" id="importFile" accept=".json" style="display:none;">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>GEÇMİŞ SEANSLAR</span><span class="mono" id="logCount">0 kayıt</span></div>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: AYAR & KALICILIK -->
+  <div id="tab-setup" class="panel">
+    <div class="card">
+      <div class="card-title"><span>S23 DEPOLAMA &amp; KALICILIK DURUMU</span><span class="badge cyn" id="protoTag">--</span></div>
+      <div class="sci-box" id="storageDiagBox" style="margin-bottom:8px;">Kontrol ediliyor...</div>
+      <div class="row">
+        <button type="button" class="btn sm cyan" id="btnReqPersist">KALICI DEPOLAMA İSTE</button>
+        <button type="button" class="btn sm" id="btnExportJSON2">HIZLI JSON YEDEK</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>SİSTEM AYARLARI</span></div>
+      <div class="grid2" style="margin-bottom:7px;">
+        <div>
+          <label>Başlangıç / Manuel T_eff</label>
+          <input type="number" id="inT" step="0.5" min="6" max="150" value="22">
+        </div>
+        <div>
+          <label>Baz %VL Eşiği</label>
+          <input type="number" id="inVL" min="10" max="35" value="20">
+        </div>
+      </div>
+      <div class="grid2" style="margin-bottom:7px;">
+        <div>
+          <label>Baz Dinlenme (sn)</label>
+          <input type="number" id="inRestBase" min="60" max="210" step="5" value="90">
+        </div>
+        <div>
+          <label>Çift Dokunma Kilidi (ms)</label>
+          <input type="number" id="inDebounce" min="350" max="1200" step="50" value="650">
+        </div>
+      </div>
+      <div class="grid2" style="margin-bottom:7px;">
+        <div>
+          <label>NRT Başlangıç Tarihi</label>
+          <input type="date" id="inNRTStart" value="2026-11-25">
+        </div>
+        <div>
+          <label>Sesli Koçluk (TTS)</label>
+          <select id="inTTS">
+            <option value="on">Açık (Türkçe Koç + Bip)</option>
+            <option value="beep">Sadece Bip</option>
+            <option value="off">Sessiz</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:7px;">
+        <label>Haptik Titreşim</label>
+        <select id="inVib">
+          <option value="on">Açık</option>
+          <option value="off">Kapalı</option>
+        </select>
+      </div>
+      <button type="button" class="btn primary" id="btnSaveCfg">AYARLARI KAYDET</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>EKRAN AÇIK TUTMA (WAKELOCK) &amp; TEST</span></div>
+      <div class="stat" style="margin-bottom:7px;">
+        <div class="val" id="tiltVal">--°</div>
+        <div class="lbl">Zemin Eğimi (0° = Düz Zemin)</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn sm" id="btnTestAudioVib">SES + TİTREŞİM TESTİ</button>
+        <button type="button" class="btn sm" id="btnGyroWake">WAKELOCK + EĞİM AÇ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STOP-LOSS / HATA AYIRIM MODALI -->
+<div id="stopChoiceModal" class="modal-bg">
+  <div class="card" style="max-width:440px; margin:34px auto; border-color:var(--red);">
+    <div class="card-title" style="color:var(--red);"><span>DURDURMA NEDENİ SEÇİN</span></div>
+    <div class="sci-box" style="margin-bottom:10px;">
+      Hatalı dokunma/sınır aşımı durumunda <strong>kaydetmeden sıfırlayabilirsin</strong>; kayıtlar ve Banister motoru etkilenmez. Gerçek yara/ağrı durumunda Stop-Loss kaydı yarınki yükü korumaya alır.
+    </div>
+    <button type="button" class="btn yel" id="btnStopResetSet" style="margin-bottom:6px;">SADECE AKTİF SETİ SIFIRLA (KAYDETME)</button>
+    <button type="button" class="btn" id="btnStopDiscardAll" style="margin-bottom:6px;">TÜM SEANSI SIFIRLA (KAYDETME)</button>
+    <button type="button" class="btn danger" id="btnStopRealSave" style="margin-bottom:6px;">YARA / AĞRI STOP-LOSS KAYDET (YARINI KORU)</button>
+    <button type="button" class="btn sm" id="btnStopCancel">VAZGEÇ (DEVAM ET)</button>
+  </div>
+</div>
+
+<!-- SAVE MODAL -->
+<div id="saveModal" class="modal-bg">
+  <div class="card" style="max-width:460px; margin:20px auto; border-color:var(--neon);">
+    <div class="card-title"><span>SEANS KAYIT VE YARINA GEÇİŞ</span></div>
+    <div id="saveSummaryText" class="mono" style="font-size:11px; margin-bottom:8px; color:var(--neon); line-height:1.45;"></div>
+    <div class="grid2" style="margin-bottom:7px;">
+      <div>
+        <label>Sol Başparmak Yara</label>
+        <select id="mWound">
+          <option value="Temiz / Kuru">Temiz / Kuru (Sorunsuz)</option>
+          <option value="Hafif Gerilme">Hafif Gerilme Oldu</option>
+          <option value="Kızarıklık / Sızıntı">Kızarıklık / Sızıntı (DUR!)</option>
+        </select>
+      </div>
+      <div>
+        <label>Hissedilen Yedek (RIR)</label>
+        <select id="mRIR">
+          <option value="3">RIR 3+ (Rahat)</option>
+          <option value="2" selected>RIR 2 (Kontrollü)</option>
+          <option value="1">RIR 1 (Zorlayıcı)</option>
+          <option value="0">RIR 0 (Tükeniş)</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid2" style="margin-bottom:7px;">
+      <div>
+        <label>Son Tartı (kg — opsiyonel)</label>
+        <input type="text" id="mWeight" placeholder="örn. 86.05">
+      </div>
+      <div>
+        <label>NRT Tam Gün</label>
+        <input type="number" id="mNRT" value="4">
+      </div>
+    </div>
+    <div style="margin-bottom:9px;">
+      <label>Not (Mesai, yorgunluk, form)</label>
+      <input type="text" id="mNote" placeholder="örn. Eğri stabil, nefes düzenli">
+    </div>
+    <div class="row" style="margin-bottom:6px;">
+      <button type="button" class="btn primary" id="btnConfirmSave">KAYDET, YARINA GEÇ &amp; KOPYALA</button>
+      <button type="button" class="btn" id="btnCancelSave" style="max-width:95px;">İPTAL</button>
+    </div>
+    <button type="button" class="btn sm danger" id="btnSaveModalDiscard">HATALI SEANS — KAYDETMEDEN SIFIRLA</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'coreos_v4_4_state';
+  const DRAFT_KEY = 'coreos_v4_4_draft';
+  const LEGACY_KEYS = ['coreos_v4_3_state', 'coreos_v4_2_state', 'coreos_v4_1_state', 'coreos_v4_state', 'coreos_v4', 'core_os_v4'];
+  const LEGACY_DRAFT_KEYS = ['coreos_v4_3_draft'];
+  const PURGE_TEST_DATE = '2026-11-29';
+  const DEFAULT_REST_BASE = 90;
+  const MIN_CNS_TAPS = 15;
+  const MIN_CNS_HZ = 1.5;
+  const STATE_NAMES = ['Yeşil', 'Sarı', 'Turuncu', 'Kırmızı'];
+  const STATE_BANNERS = [
+    'TAZE • OPTİMAL HIZ',
+    'SARI • HAFİF YAVAŞLAMA',
+    'TURUNCU • EŞİK BÖLGESİ (KİLİTLİ)',
+    'KIRMIZI • SERT KİLİT — SETİ BİTİR'
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const round1 = (v) => Math.round(v * 10) / 10;
+  const round2 = (v) => Math.round(v * 100) / 100;
+
+  function todayStr(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function nowStamp(d = new Date()) {
+    return `${todayStr(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  function daysBetween(dateA, dateB) {
+    if (!dateA || !dateB) return 0;
+    const a = new Date(dateA + 'T00:00:00');
+    const b = new Date(dateB + 'T00:00:00');
+    if (isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+    return Math.max(0, Math.round((b - a) / 86400000));
+  }
+  function addDays(dateStr, n) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() + n);
+    return todayStr(d);
+  }
+  function getCurrentNrtDay() {
+    const start = (state && state.cfg && state.cfg.nrtStartDate) ? state.cfg.nrtStartDate : '2026-11-25';
+    return Math.max(1, daysBetween(start, todayStr()));
+  }
+
+  let storageWritable = false;
+  function testStorage() {
+    try {
+      const k = '__coreos_probe__';
+      localStorage.setItem(k, '1');
+      const ok = localStorage.getItem(k) === '1';
+      localStorage.removeItem(k);
+      storageWritable = ok;
+    } catch (e) {
+      storageWritable = false;
+    }
+    return storageWritable;
+  }
+  testStorage();
+
+  function defaultState() {
+    return {
+      version: '4.4-lite',
+      teff: 22.14,
+      ctl: 42.2,
+      atl: 39.5,
+      restBase: DEFAULT_REST_BASE,
+      streak: 1,
+      lastWorkoutDate: '2026-11-28',
+      lastDecayDate: '2026-11-28',
+      lastStopLoss: false,
+      cnsBaseHz: 0,
+      cnsLastHz: 0,
+      cnsLastCV: 0,
+      cnsDropPct: 0,
+      cnsLastDate: '',
+      prevSnapshot: null,
+      cfg: {
+        baseVL: 20,
+        debounceMs: 650,
+        nrtStartDate: '2026-11-25',
+        tts: 'on',
+        vib: 'on'
+      },
+      logs: [
+        {
+          ts: '2026-11-28 06:59',
+          teff: 22.14,
+          ctl: 42.2,
+          atl: 39.5,
+          tsb: 2.7,
+          sets: [9, 10, 11, 11, 2],
+          totalReps: 43,
+          avgVL: 7,
+          targetVL: 20,
+          peakState: 'Kırmızı',
+          cv: 0,
+          cnsDrop: 0,
+          realRestAvg: 90,
+          rir: 2,
+          cnsHz: 0,
+          wound: 'Temiz / Kuru',
+          weight: '86.40',
+          note: 'Aktarım baz kaydı (90s dinlenme kalibrasyonu)',
+          stopLoss: false,
+          nextRx: {
+            sets: [9, 10, 10, 10, 9],
+            rest: DEFAULT_REST_BASE,
+            vl: 18,
+            mode: 'STABİL ADAPTASYON'
+          }
+        }
+      ]
+    };
+  }
+
+  function sanitizeState(s, isLegacyMigration = false) {
+    const def = defaultState();
+    const out = Object.assign({}, def, s || {});
+    out.cfg = Object.assign({}, def.cfg, (s && s.cfg) || {});
+    out.teff = clamp(Number(out.teff) || 22.14, 6, 150);
+    out.ctl = clamp(Number(out.ctl) || 42.2, 0, 200);
+    out.atl = clamp(Number(out.atl) || 39.5, 0, 200);
+    out.restBase = clamp(Number(out.restBase) || DEFAULT_REST_BASE, 60, 210);
+    out.streak = clamp(Number(out.streak) || 0, 0, 10);
+    out.cfg.baseVL = clamp(Number(out.cfg.baseVL) || 20, 10, 35);
+    out.cfg.debounceMs = clamp(Number(out.cfg.debounceMs) || 650, 350, 1200);
+    if (!out.cfg.nrtStartDate) out.cfg.nrtStartDate = '2026-11-25';
+
+    if (!out.lastWorkoutDate) out.lastWorkoutDate = (s && s.lastDate) || def.lastWorkoutDate;
+    if (!out.lastDecayDate) out.lastDecayDate = out.lastWorkoutDate;
+    if (!Array.isArray(out.logs)) out.logs = [];
+
+    let purgedTestToday = false;
+    let recalibratedRest = false;
+
+    // v4.4 Tek Seferlik Geçiş: 29 Kasım parmak testi kayıtlarını temizle + 135s -> 90s kalibre et
+    if (isLegacyMigration) {
+      if (out.restBase >= 115) {
+        out.restBase = DEFAULT_REST_BASE;
+        recalibratedRest = true;
+      }
+      const hadTestLogs = out.logs.some(l => l && typeof l.ts === 'string' && l.ts.startsWith(PURGE_TEST_DATE));
+      if (hadTestLogs || out.lastWorkoutDate === PURGE_TEST_DATE) {
+        out.logs = out.logs.filter(l => !(l && typeof l.ts === 'string' && l.ts.startsWith(PURGE_TEST_DATE)));
+        if (out.logs.length > 0) {
+          const prev = out.logs[0];
+          out.teff = clamp(Number(prev.teff) || def.teff, 6, 150);
+          out.ctl = clamp(Number(prev.ctl) || def.ctl, 0, 200);
+          out.atl = clamp(Number(prev.atl) || def.atl, 0, 200);
+          const prevDate = (prev.ts || '2026-11-28').slice(0, 10);
+          out.lastWorkoutDate = prevDate;
+          out.lastDecayDate = prevDate;
+          out.streak = 1;
+          out.lastStopLoss = Boolean(prev.stopLoss);
+        } else {
+          out.teff = def.teff;
+          out.ctl = def.ctl;
+          out.atl = def.atl;
+          out.lastWorkoutDate = def.lastWorkoutDate;
+          out.lastDecayDate = def.lastDecayDate;
+          out.streak = def.streak;
+          out.lastStopLoss = false;
+          out.logs = def.logs.slice();
+        }
+        out.prevSnapshot = null;
+        purgedTestToday = true;
+      }
+      // Eski taslakları da temizle
+      try {
+        for (const dk of LEGACY_DRAFT_KEYS) localStorage.removeItem(dk);
+      } catch (e) {}
+    }
+
+    let sanitizedCns = false;
+    if (out.cnsLastHz > 0 && out.cnsLastHz < MIN_CNS_HZ) {
+      out.cnsLastHz = 0; out.cnsDropPct = 0; sanitizedCns = true;
+    }
+    if (out.cnsBaseHz > 0 && out.cnsBaseHz < MIN_CNS_HZ) {
+      out.cnsBaseHz = 0; out.cnsDropPct = 0; sanitizedCns = true;
+    }
+    out.version = '4.4-lite';
+    out._sanitizedCns = sanitizedCns;
+    out._purgedTestToday = purgedTestToday;
+    out._recalibratedRest = recalibratedRest;
+    return out;
+  }
+
+  function loadState() {
+    if (!storageWritable) return sanitizeState(defaultState(), false);
+    try {
+      const rawCurrent = localStorage.getItem(STORAGE_KEY);
+      if (rawCurrent) return sanitizeState(JSON.parse(rawCurrent), false);
+      for (const k of LEGACY_KEYS) {
+        const leg = localStorage.getItem(k);
+        if (leg) {
+          const migrated = sanitizeState(JSON.parse(leg), true);
+          return migrated;
+        }
+      }
+    } catch (e) {}
+    // İlk açılışta eski taslak kalıntısı varsa temizle
+    try {
+      for (const dk of LEGACY_DRAFT_KEYS) localStorage.removeItem(dk);
+    } catch (e) {}
+    return sanitizeState(defaultState(), false);
+  }
+
+  function saveState() {
+    if (!storageWritable) return;
+    const clean = Object.assign({}, state);
+    delete clean._sanitizedCns;
+    delete clean._purgedTestToday;
+    delete clean._recalibratedRest;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(clean)); } catch (e) {}
+  }
+
+  let state = loadState();
+  // Geçiş yapıldıysa yeni anahtara hemen yaz ki sonraki açılışta tekrar temizlik tetiklenmesin
+  saveState();
+
+  function applyCalendarDecay() {
+    const today = todayStr();
+    const yesterday = addDays(today, -1);
+    let changed = false;
+
+    if (state.cnsLastDate && state.cnsLastDate !== today && state.cnsLastHz > 0) {
+      state.cnsLastHz = 0;
+      state.cnsLastCV = 0;
+      state.cnsDropPct = 0;
+      changed = true;
+    }
+
+    const missedDays = daysBetween(state.lastDecayDate, yesterday);
+    if (missedDays >= 1) {
+      state.ctl = round1(state.ctl * Math.exp(-missedDays / 28));
+      state.atl = round1(state.atl * Math.exp(-missedDays / 6));
+      state.streak = 0;
+      state.lastStopLoss = false;
+      state.lastDecayDate = yesterday;
+      changed = true;
+    }
+    if (changed) saveState();
+  }
+  applyCalendarDecay();
+
+  // ========================
+  // CANLI ANTRENMAN & TASLAK (DRAFT) DURUMU
+  // ========================
+  let extraSessionUnlocked = false;
+  let session = {
+    planSets: [],
+    adaptedFlags: [],
+    currentSetIdx: 0,
+    completedSets: [],
+    realRests: [],
+    activeVL: 20,
+    activeRest: DEFAULT_REST_BASE,
+    activeMode: 'STABİL ADAPTASYON',
+    activeReason: '',
+    blocked: false,
+    pendingStopLoss: false,
+    reps: [],
+    tBest: null,
+    ewmaVL: 0,
+    hystState: 0,
+    orangeConsecLow: 0,
+    pendingDownIdx: -1,
+    lastDownTs: 0,
+    inRest: false,
+    restStartTs: 0,
+    restTargetSec: DEFAULT_REST_BASE,
+    restTimerId: null,
+    restWarned10: false,
+    restDoneSpoken: false
+  };
+
+  function hasActiveProgress() {
+    return session.completedSets.length > 0 || session.reps.length > 0 || session.inRest;
+  }
+
+  function saveDraft() {
+    if (!storageWritable) return;
+    if (!hasActiveProgress()) {
+      clearDraft();
+      return;
+    }
+    try {
+      const payload = {
+        date: todayStr(),
+        savedAt: Date.now(),
+        extraSessionUnlocked,
+        fatigue: $('rdFatigue').value,
+        nrt: $('rdNRT').value,
+        wound: $('rdWound').value,
+        planSets: session.planSets,
+        adaptedFlags: session.adaptedFlags,
+        currentSetIdx: session.currentSetIdx,
+        completedSets: session.completedSets,
+        realRests: session.realRests,
+        activeVL: session.activeVL,
+        activeRest: session.activeRest,
+        reps: session.reps,
+        inRest: session.inRest,
+        restStartTs: session.restStartTs,
+        restTargetSec: session.restTargetSec
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function clearDraft() {
+    if (!storageWritable) return;
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    $('draftBanner').style.display = 'none';
+  }
+
+  function tryRestoreDraft() {
+    if (!storageWritable) return false;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || d.date !== todayStr()) {
+        clearDraft();
+        return false;
+      }
+      if (!Array.isArray(d.completedSets) && !Array.isArray(d.reps)) return false;
+      const doneReps = (d.completedSets || []).reduce((a, s) => a + (s.reps || 0), 0) + (d.reps || []).length;
+      if (doneReps === 0 && !d.inRest) {
+        clearDraft();
+        return false;
+      }
+
+      if (d.fatigue) $('rdFatigue').value = d.fatigue;
+      if (d.nrt) $('rdNRT').value = d.nrt;
+      if (d.wound) $('rdWound').value = d.wound;
+      extraSessionUnlocked = Boolean(d.extraSessionUnlocked);
+
+      session.planSets = Array.isArray(d.planSets) && d.planSets.length ? d.planSets : session.planSets;
+      session.adaptedFlags = Array.isArray(d.adaptedFlags) ? d.adaptedFlags : session.planSets.map(() => false);
+      session.currentSetIdx = Number(d.currentSetIdx) || 0;
+      session.completedSets = Array.isArray(d.completedSets) ? d.completedSets : [];
+      session.realRests = Array.isArray(d.realRests) ? d.realRests : [];
+      session.activeVL = Number(d.activeVL) || state.cfg.baseVL;
+      session.activeRest = Number(d.activeRest) || state.restBase;
+      session.reps = Array.isArray(d.reps) ? d.reps : [];
+
+      const m = computeMetricsFromReps(session.reps, session.activeVL);
+      session.tBest = m.tBest;
+      session.ewmaVL = m.ewma;
+      session.hystState = m.hyst;
+      session.orangeConsecLow = m.consecLow;
+      session.lastDownTs = session.reps.length ? session.reps[session.reps.length - 1].downTs : 0;
+
+      if (d.inRest && d.restStartTs) {
+        const elapsed = Math.floor((Date.now() - d.restStartTs) / 1000);
+        if (elapsed < 900) {
+          resumeRestTimer(d.restStartTs, Number(d.restTargetSec) || session.activeRest, 'Kurtarılan Dinlenme');
+        }
+      }
+
+      $('draftText').textContent = `Yarım kalan seans kurtarıldı: ${session.completedSets.length} set tamam + ${doneReps} toplam tekrar.`;
+      $('draftBanner').style.display = 'block';
+      return true;
+    } catch (e) {
+      clearDraft();
+      return false;
+    }
+  }
+
+  // ========================
+  // ORTAM / SES / HAPTİK / WAKELOCK
+  // ========================
+  const isSecureEnv = (
+    location.protocol === 'https:' ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1'
+  );
+  const isContentUri = location.protocol === 'content:';
+  const isFileUri = location.protocol === 'file:';
+
+  let beepCtx = null;
+  let wakeLockObj = null;
+  let wakeLockWanted = false;
+  let gyroActive = false;
+
+  let cns = { running: false, startTs: 0, taps: [], timerId: null };
+
+  let toastTimer = null;
+  function toast(msg, ms = 2600) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, ms);
+  }
+
+  function vibrate(pattern) {
+    if (state.cfg.vib !== 'on' || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (e) {}
+  }
+
+  function playBeep(freq = 880, durMs = 80, type = 'sine', vol = 0.18) {
+    if (state.cfg.tts === 'off') return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!beepCtx || beepCtx.state === 'closed') beepCtx = new AC();
+      if (beepCtx.state === 'suspended') beepCtx.resume();
+      const osc = beepCtx.createOscillator();
+      const gain = beepCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, beepCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, beepCtx.currentTime + durMs / 1000);
+      osc.connect(gain);
+      gain.connect(beepCtx.destination);
+      osc.start();
+      osc.stop(beepCtx.currentTime + durMs / 1000);
+    } catch (e) {}
+  }
+
+  function speak(text, priority = false) {
+    if (state.cfg.tts !== 'on' || !('speechSynthesis' in window)) return;
+    try {
+      if (priority) window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'tr-TR';
+      u.rate = 1.12;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ========================
+  // BANISTER-KALMAN REÇETE MOTORU (90 SN SUBMAKSİMAL KALİBRASYON)
+  // ========================
+  function computePrescription(inputs) {
+    const fatigue = inputs.fatigue || 'normal';
+    const nrt = inputs.nrt || 'stable';
+    const wound = inputs.wound || 'sensitive';
+    const tsb = round1(state.ctl - state.atl);
+    const validCnsDrop = (state.cnsLastHz >= MIN_CNS_HZ && state.cnsBaseHz >= MIN_CNS_HZ && state.cnsLastDate === todayStr())
+      ? state.cnsDropPct : 0;
+
+    let mode = 'STABİL ADAPTASYON';
+    let badgeClass = 'ok';
+    let volMult = 1.0;
+    let vlTarget = state.cfg.baseVL;
+    let restSec = state.restBase;
+    let blocked = false;
+    let reason = '';
+
+    if (wound === 'suspect' || inputs.forceStopLoss) {
+      mode = 'YARA / STOP-LOSS BLOK';
+      badgeClass = 'err';
+      blocked = true;
+      reason = 'Sol başparmak sızıntı/Stop-Loss kilidi aktif. 5+1 takvimi geçersiz kılındı — bugün antrenman YOK.';
+      return { mode, badgeClass, blocked, sets: [0], total: 0, vl: 14, rest: clamp(restSec + 20, 60, 210), reason, tsb };
+    }
+
+    if (tsb <= -8.0) {
+      mode = 'ZORUNLU DİNLENME (TSB)';
+      badgeClass = 'err';
+      blocked = true;
+      reason = `Öncelik Kilidi: TSB ${tsb} (≤ -8.0 yüksek akut ATL). 5+1 takvimi ezildi — 24 saat tam dinlenme ile ATL düşürülmeli.`;
+      return { mode, badgeClass, blocked, sets: [0], total: 0, vl: 14, rest: clamp(restSec + 20, 60, 210), reason, tsb };
+    }
+
+    if (state.streak >= 5) {
+      mode = '5+1 ZORUNLU DİNLENME';
+      badgeClass = 'cyn';
+      blocked = true;
+      reason = '5 ardışık antrenman günü tamamlandı (5/5). Tendon onarımı ve süperkompansasyon için bugün zorunlu dinlenme günü.';
+      return { mode, badgeClass, blocked, sets: [0], total: 0, vl: 15, rest: restSec, reason, tsb };
+    }
+
+    const reasons = [];
+    if (state.lastStopLoss) {
+      volMult *= 0.78; vlTarget = Math.min(vlTarget, 14); restSec += 15;
+      reasons.push('önceki seans Stop-Loss');
+    }
+    if (tsb <= -4.0) {
+      volMult *= 0.80; vlTarget = Math.min(vlTarget, 15); restSec += 15;
+      reasons.push(`düşük Form (TSB ${tsb})`);
+    }
+    if (validCnsDrop > 8.0) {
+      volMult *= 0.75; vlTarget = Math.min(vlTarget, 14); restSec += 15;
+      reasons.push(`CNS düşüşü %${round1(validCnsDrop)}`);
+    } else if (validCnsDrop > 4.5) {
+      volMult *= 0.88; vlTarget = Math.min(vlTarget, 17); restSec += 10;
+      reasons.push(`hafif CNS düşüşü %${round1(validCnsDrop)}`);
+    }
+    if (fatigue === 'heavy') {
+      volMult *= 0.84; vlTarget = Math.min(vlTarget, 16); restSec += 15;
+      reasons.push('10+ saat ağır mesai');
+    }
+    if (nrt === 'wave') {
+      volMult *= 0.94; vlTarget = Math.min(vlTarget, 18);
+      reasons.push('NRT dalgalı adaptasyon');
+    }
+    if (wound === 'sensitive') {
+      volMult *= 0.95;
+      reasons.push('sol ayak izole/hassas');
+    }
+
+    if (volMult <= 0.82) {
+      mode = 'HAFİF HIZ / DELOAD';
+      badgeClass = 'warn';
+      reason = `Hacim -%${Math.round((1 - volMult) * 100)}, VL %${vlTarget} (${reasons.join(', ')}).`;
+    } else if (tsb >= 3.5 && fatigue === 'fresh' && nrt === 'stable' && wound === 'clean' && validCnsDrop <= 4.5 && !state.lastStopLoss) {
+      mode = 'SÜPERKOMPANZASYON / PİK';
+      badgeClass = 'ok';
+      volMult = 1.08;
+      vlTarget = clamp(state.cfg.baseVL + 2, 16, 25);
+      restSec = clamp(restSec - 10, 60, 210);
+      reason = `Pozitif Form (TSB +${tsb}) + dinç sinir sistemi -> kontrollü pik hacim +%8, VL %${vlTarget}.`;
+    } else {
+      mode = 'STABİL ADAPTASYON';
+      badgeClass = 'ok';
+      reason = reasons.length
+        ? `Standart submaksimal blok (${reasons.join(', ')}) -> VL %${vlTarget}.`
+        : `Dengeli form (TSB ${tsb >= 0 ? '+' : ''}${tsb}) -> submaksimal RPE 7–8, VL %${vlTarget}.`;
+    }
+
+    const setCount = volMult <= 0.82 ? 4 : 5;
+    const baseRep = Math.max(4, Math.round(state.teff * 0.53 * volMult));
+    const sets = [];
+    for (let i = 0; i < setCount; i++) {
+      let r = baseRep;
+      if (i === 0) r = Math.max(4, baseRep - 1);
+      if (i === setCount - 1 && setCount >= 4) r = Math.max(4, baseRep - 1);
+      sets.push(r);
+    }
+    // Dinlenme tavanı rutin submaksimal seanslarda 150s altında kalır (elle veya acil 210s'e kadar açık)
+    restSec = clamp(Math.round(restSec / 5) * 5, 60, 150);
+    const total = sets.reduce((a, b) => a + b, 0);
+
+    return { mode, badgeClass, blocked, sets, total, vl: vlTarget, rest: restSec, reason, tsb };
+  }
+
+  function updateCompletionView() {
+    const today = todayStr();
+    const completedToday = (state.lastWorkoutDate === today) && state.logs.length > 0 && state.logs[0].ts.startsWith(today);
+    const showDoneCard = completedToday && !extraSessionUnlocked && !hasActiveProgress();
+
+    $('todayDoneCard').style.display = showDoneCard ? 'block' : 'none';
+    $('workoutArea').style.display = showDoneCard ? 'none' : 'block';
+
+    if (showDoneCard) {
+      const last = state.logs[0];
+      $('doneStreakBadge').textContent = `5+1 SERİ: ${state.streak}/5`;
+      $('doneSummaryBody').innerHTML =
+        `<strong>Tamamlanan (${last.ts.slice(11)}):</strong> <span class="mono">[${(last.sets || []).join('-')}]</span> • Toplam <strong>${last.totalReps} tekrar</strong> • Ort. VL <strong>%${last.avgVL}</strong> • RIR <strong>${last.rir}</strong> • Güncel T_eff: <strong>${round2(last.teff)}</strong>`;
+      const nrx = last.nextRx || computePrescription({ fatigue: 'normal', nrt: $('rdNRT').value, wound: $('rdWound').value });
+      $('doneNextMode').textContent = nrx.mode;
+      $('doneNextSets').textContent = (nrx.sets && nrx.sets[0] > 0)
+        ? `[ ${nrx.sets.join(' - ')} ]  (Top: ${nrx.sets.reduce((a, b) => a + b, 0)})`
+        : '[ ZORUNLU DİNLENME / KİLİT ]';
+      $('doneNextMeta').textContent = `Dinlenme: ${nrx.rest} sn • VL Eşik: %${nrx.vl} • Yarın açtığında otomatik hazır olacak`;
+    }
+  }
+
+  function applyPrescriptionToUI(resetSets = true) {
+    const rx = computePrescription({
+      fatigue: $('rdFatigue').value,
+      nrt: $('rdNRT').value,
+      wound: $('rdWound').value,
+      forceStopLoss: false
+    });
+
+    session.activeMode = rx.mode;
+    session.activeVL = rx.vl;
+    session.activeRest = rx.rest;
+    session.activeReason = rx.reason;
+    session.blocked = rx.blocked;
+
+    if (resetSets && !hasActiveProgress()) {
+      session.planSets = rx.sets.slice();
+      session.adaptedFlags = rx.sets.map(() => false);
+      session.currentSetIdx = 0;
+    }
+
+    const badge = $('rxModeBadge');
+    badge.textContent = rx.mode;
+    badge.className = 'badge ' + rx.badgeClass;
+
+    const banner = $('safetyBanner');
+    banner.className = 'alert-box' + (rx.blocked ? ' blocked' : (rx.badgeClass === 'ok' ? ' ok' : ''));
+    banner.innerHTML = `<strong>${rx.blocked ? 'BLOK / KİLİT' : 'AKTİF REÇETE'}:</strong> ${rx.reason} • Dinlenme: <strong>${rx.rest} sn</strong> • Sol ayak sağ bacak üstünde, <strong>Valsalva yasağı</strong>.`;
+
+    $('activePlanTitle').textContent = `Bugün: ${rx.mode}`;
+    $('targetMeta').textContent = `Teff=${round1(state.teff)} | VL %${rx.vl} | ${rx.rest}s`;
+
+    updateCompletionView();
+    renderSetPills();
+    updatePadDisplay();
+    renderAdaptiveTab();
+  }
+
+  function renderSetPills() {
+    const wrap = $('setPills');
+    wrap.innerHTML = '';
+    if (session.blocked) {
+      wrap.innerHTML = '<div class="set-pill" style="border-color:var(--red); color:var(--red);">DİNLENME / KİLİT GÜNÜ</div>';
+      $('statTarget').textContent = '0';
+      return;
+    }
+    const totalPills = Math.max(session.planSets.length, session.completedSets.length + (session.currentSetIdx >= session.planSets.length && session.reps.length > 0 ? 1 : 0));
+    for (let idx = 0; idx < totalPills; idx++) {
+      const target = session.planSets[idx] || session.planSets[session.planSets.length - 1] || 8;
+      const div = document.createElement('div');
+      let cls = 'set-pill';
+      if (idx < session.completedSets.length) {
+        cls += ' done';
+        div.textContent = `S${idx + 1}: ${session.completedSets[idx].reps}`;
+      } else if (idx === session.currentSetIdx) {
+        cls += ' current';
+        div.textContent = idx < session.planSets.length ? `S${idx + 1}: ${target}` : `EK: ${target}`;
+      } else {
+        div.textContent = `S${idx + 1}: ${target}`;
+      }
+      if (session.adaptedFlags[idx]) cls += ' adapted';
+      div.className = cls;
+      wrap.appendChild(div);
+    }
+    const curTarget = session.planSets[session.currentSetIdx] || session.planSets[session.planSets.length - 1] || 0;
+    $('statTarget').textContent = curTarget;
+  }
+
+  // ========================
+  // 10 SN CNS TAP TESTİ
+  // ========================
+  function updateCNSUI() {
+    const baseStr = state.cnsBaseHz >= MIN_CNS_HZ ? `${round2(state.cnsBaseHz)} Hz` : 'Kalibre edilmedi';
+    const isToday = state.cnsLastDate === todayStr() && state.cnsLastHz >= MIN_CNS_HZ;
+    if (!cns.running) {
+      $('cnsPad').classList.remove('running');
+      $('cnsBig').textContent = isToday ? `${round2(state.cnsLastHz)}Hz` : 'TAP';
+      $('cnsSub').textContent = `Başlamak için seri dokun • Baz: ${baseStr}`;
+    }
+    if (isToday) {
+      $('cnsMeta').textContent = `Bugün: ${round2(state.cnsLastHz)} Hz | CV: %${round1(state.cnsLastCV)} | Düşüş: %${round1(state.cnsDropPct)}`;
+    } else {
+      $('cnsMeta').textContent = 'Bugün test: Yapılmadı (opsiyonel • min. 15 / 10 sn)';
+    }
+  }
+
+  function finishCNSTest() {
+    clearInterval(cns.timerId);
+    cns.running = false;
+    $('cnsPad').classList.remove('running');
+
+    const count = cns.taps.length;
+    const hz = round2(count / 10.0);
+
+    if (count < MIN_CNS_TAPS || hz < MIN_CNS_HZ) {
+      playBeep(260, 180, 'sawtooth', 0.16);
+      toast(`CNS testi geçersiz (${count} dokunma / ${hz} Hz < 15). Reçete değiştirilmedi.`, 3400);
+      updateCNSUI();
+      return;
+    }
+
+    let cv = 0;
+    if (count >= 3) {
+      const dts = [];
+      for (let i = 1; i < count; i++) dts.push(cns.taps[i] - cns.taps[i - 1]);
+      const mean = dts.reduce((a, b) => a + b, 0) / dts.length;
+      const variance = dts.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / dts.length;
+      cv = mean > 0 ? (Math.sqrt(variance) / mean) * 100 : 0;
+    }
+
+    if (state.cnsBaseHz < MIN_CNS_HZ) state.cnsBaseHz = hz;
+    const dropPct = Math.max(0, (1 - hz / state.cnsBaseHz) * 100);
+    if (dropPct <= 4.5) {
+      state.cnsBaseHz = round2(0.85 * state.cnsBaseHz + 0.15 * hz);
+    }
+    state.cnsLastHz = hz;
+    state.cnsLastCV = round1(cv);
+    state.cnsDropPct = round1(dropPct);
+    state.cnsLastDate = todayStr();
+    saveState();
+
+    playBeep(980, 120, 'sine', 0.2);
+    vibrate([40, 40, 60]);
+    toast(`CNS Tamamlandı: ${hz} Hz | CV %${round1(cv)} | Düşüş %${round1(dropPct)}`, 3200);
+    updateCNSUI();
+    applyPrescriptionToUI(true);
+  }
+
+  function cancelCNSTest() {
+    if (!cns.running) return;
+    clearInterval(cns.timerId);
+    cns.running = false;
+    cns.taps = [];
+    $('cnsPad').classList.remove('running');
+    updateCNSUI();
+    toast('CNS testi iptal edildi.');
+  }
+
+  $('cnsPad').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const now = performance.now();
+    if (!cns.running) {
+      cns.running = true;
+      cns.startTs = now;
+      cns.taps = [now];
+      $('cnsPad').classList.add('running');
+      playBeep(700, 50, 'sine', 0.12);
+      cns.timerId = setInterval(() => {
+        const elapsed = (performance.now() - cns.startTs) / 1000;
+        const left = Math.max(0, 10 - elapsed);
+        $('cnsBig').textContent = `${cns.taps.length}`;
+        $('cnsSub').textContent = `Kalan: ${left.toFixed(1)}s • Anlık: ${(cns.taps.length / Math.max(0.2, elapsed)).toFixed(2)} Hz`;
+        if (elapsed >= 10.0) finishCNSTest();
+      }, 80);
+    } else if (now - cns.taps[cns.taps.length - 1] >= 45) {
+      cns.taps.push(now);
+      $('cnsBig').textContent = `${cns.taps.length}`;
+      vibrate(10);
+    }
+  });
+
+  $('btnCancelCNS').addEventListener('click', cancelCNSTest);
+  $('btnResetCNS').addEventListener('click', () => {
+    cancelCNSTest();
+    state.cnsBaseHz = 0;
+    state.cnsLastHz = 0;
+    state.cnsLastCV = 0;
+    state.cnsDropPct = 0;
+    state.cnsLastDate = '';
+    saveState();
+    updateCNSUI();
+    applyPrescriptionToUI(true);
+    toast('CNS bazı sıfırlandı.');
+  });
+
+  // ========================
+  // VBT KİNEMATİK + ASİMETRİK EWMA + DURAKSAMA FİLTRESİ
+  // ========================
+  function computeMetricsFromReps(repsArr, targetVL) {
+    let tBest = null;
+    let ewma = 0;
+    let hyst = 0;
+    let consecLow = 0;
+    const validCycles = [];
+    let validTimedCount = 0;
+
+    for (let i = 0; i < repsArr.length; i++) {
+      const r = repsArr[i];
+      r.pausedOutlier = false;
+      if (i === 0) {
+        r.cycleMs = null;
+        r.rawVL = 0;
+        r.ewmaVL = 0;
+        r.state = 0;
+        continue;
+      }
+      const cycle = Math.max(state.cfg.debounceMs, r.downTs - repsArr[i - 1].downTs);
+      r.cycleMs = Math.round(cycle);
+
+      const pauseLimit = tBest ? Math.max(tBest * 2.4, 4200) : 5500;
+      if (tBest !== null && cycle > pauseLimit) {
+        r.pausedOutlier = true;
+        r.rawVL = round1(ewma);
+        r.ewmaVL = round1(ewma);
+        r.state = hyst;
+        continue;
+      }
+
+      validCycles.push(cycle);
+      validTimedCount++;
+
+      if (tBest === null) {
+        tBest = cycle;
+      } else if (validTimedCount <= 3 && cycle < tBest) {
+        tBest = cycle;
+      }
+
+      const rawVL = tBest > 0 ? Math.max(0, (1 - tBest / cycle) * 100) : 0;
+      const alpha = rawVL >= ewma ? 0.45 : 0.22;
+      ewma = validTimedCount === 1 ? rawVL : (alpha * rawVL + (1 - alpha) * ewma);
+
+      const repNum = i + 1;
+      if (hyst === 3) {
+        hyst = 3;
+      } else if (repNum >= 3 && (ewma >= targetVL * 1.05 || (hyst === 2 && rawVL >= targetVL * 1.15))) {
+        hyst = 3;
+      } else if (repNum >= 3 && ewma >= targetVL * 0.85) {
+        hyst = 2;
+        consecLow = 0;
+      } else if (hyst === 2) {
+        if (ewma < targetVL * 0.65) {
+          consecLow++;
+          if (consecLow >= 2) hyst = 1;
+        } else {
+          consecLow = 0;
+        }
+      } else if (ewma >= targetVL * 0.50) {
+        hyst = 1;
+      } else {
+        hyst = 0;
+      }
+
+      r.rawVL = round1(rawVL);
+      r.ewmaVL = round1(ewma);
+      r.state = hyst;
+    }
+
+    let cv = 0;
+    if (validCycles.length >= 2) {
+      const mean = validCycles.reduce((a, b) => a + b, 0) / validCycles.length;
+      const varSum = validCycles.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / validCycles.length;
+      cv = mean > 0 ? round1((Math.sqrt(varSum) / mean) * 100) : 0;
+    }
+
+    let slope = 0;
+    let eRIR = null;
+    if (repsArr.length >= 3) {
+      const pts = repsArr
+        .map((r, idx) => ({ x: idx + 1, y: r.ewmaVL, skip: idx === 0 || r.pausedOutlier }))
+        .filter(p => !p.skip);
+      if (pts.length >= 2) {
+        const n = pts.length;
+        const sx = pts.reduce((a, p) => a + p.x, 0);
+        const sy = pts.reduce((a, p) => a + p.y, 0);
+        const sxy = pts.reduce((a, p) => a + p.x * p.y, 0);
+        const sxx = pts.reduce((a, p) => a + p.x * p.x, 0);
+        const denom = n * sxx - sx * sx;
+        slope = denom !== 0 ? (n * sxy - sx * sy) / denom : 0;
+      }
+      const hardLimit = targetVL * 1.25;
+      const curY = repsArr[repsArr.length - 1].ewmaVL;
+      if (hyst === 3 || curY >= hardLimit) {
+        eRIR = 0;
+      } else if (slope > 0.35) {
+        eRIR = clamp(Math.round((hardLimit - curY) / slope), 0, 12);
+      } else {
+        const curTgt = session.planSets[session.currentSetIdx] || session.planSets[session.planSets.length - 1] || 10;
+        eRIR = clamp(Math.max(2, curTgt - repsArr.length + 2), 1, 12);
+      }
+    }
+
+    return { tBest, ewma: round1(ewma), hyst, consecLow, cv, slope: round1(slope), eRIR };
+  }
+
+  function registerRepDown(downTs) {
+    if (session.blocked) {
+      playBeep(220, 180, 'sawtooth', 0.16);
+      toast('Bugün blok/dinlenme günü! Antrenman kilitli.');
+      return -1;
+    }
+    if (session.inRest) {
+      toast('Dinlenme aktif. Yeni sete geçmek için dinlenmeyi bitir.');
+      return -1;
+    }
+    if (downTs - session.lastDownTs < state.cfg.debounceMs) {
+      return -1;
+    }
+    session.lastDownTs = downTs;
+
+    const prevState = session.hystState;
+    session.reps.push({
+      downTs,
+      upTs: null,
+      dwellMs: 0,
+      cycleMs: null,
+      rawVL: 0,
+      ewmaVL: 0,
+      state: 0,
+      pausedOutlier: false
+    });
+    const idx = session.reps.length - 1;
+
+    const m = computeMetricsFromReps(session.reps, session.activeVL);
+    session.tBest = m.tBest;
+    session.ewmaVL = m.ewma;
+    session.hystState = m.hyst;
+    session.orangeConsecLow = m.consecLow;
+
+    const curRep = session.reps[idx];
+    if (curRep.pausedOutlier) {
+      playBeep(600, 70, 'sine', 0.14);
+      vibrate(25);
+      toast(`Uzun duraksama (${(curRep.cycleMs / 1000).toFixed(1)}s) — hız eğrisine eklenmedi.`, 2400);
+    } else if (m.hyst === 3 && prevState < 3) {
+      playBeep(320, 220, 'sawtooth', 0.24);
+      setTimeout(() => playBeep(260, 260, 'sawtooth', 0.24), 240);
+      vibrate([120, 60, 160]);
+      speak('Kırmızı kilit, seti bitir', true);
+    } else if (m.hyst === 2 && prevState < 2) {
+      playBeep(520, 140, 'triangle', 0.2);
+      vibrate([60, 40, 60]);
+      speak('Turuncu eşik', false);
+    } else if (m.hyst === 1 && prevState === 0) {
+      playBeep(680, 90, 'sine', 0.16);
+      vibrate(35);
+    } else {
+      playBeep(880, 55, 'sine', 0.14);
+      vibrate(20);
+    }
+
+    const curTarget = session.planSets[session.currentSetIdx] || session.planSets[session.planSets.length - 1] || 10;
+    if (session.reps.length === curTarget && m.hyst < 3) {
+      speak(`${curTarget}, hedef tamam`, false);
+    }
+
+    saveDraft();
+    renderSetPills();
+    updatePadDisplay(m);
+    drawVLChart(m);
+    return idx;
+  }
+
+  function registerRepUp(upTs) {
+    if (session.pendingDownIdx < 0 || !session.reps[session.pendingDownIdx]) return;
+    const r = session.reps[session.pendingDownIdx];
+    const dwell = Math.max(0, Math.round(upTs - r.downTs));
+    r.upTs = upTs;
+    r.dwellMs = dwell;
+    session.pendingDownIdx = -1;
+
+    if (dwell > 480) {
+      playBeep(400, 110, 'square', 0.14);
+      toast(`Dip bekleme uyarısı: ${dwell} ms (>480 ms)`, 2000);
+    }
+    saveDraft();
+    const m = computeMetricsFromReps(session.reps, session.activeVL);
+    updatePadDisplay(m);
+  }
+
+  const touchPad = $('touchPad');
+  touchPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    touchPad.classList.add('pressed');
+    const idx = registerRepDown(Date.now());
+    session.pendingDownIdx = idx;
+  });
+  touchPad.addEventListener('pointerup', (e) => {
+    e.preventDefault();
+    touchPad.classList.remove('pressed');
+    registerRepUp(Date.now());
+  });
+  touchPad.addEventListener('pointercancel', () => {
+    touchPad.classList.remove('pressed');
+    session.pendingDownIdx = -1;
+  });
+
+  function updatePadDisplay(metricsOpt = null) {
+    const m = metricsOpt || computeMetricsFromReps(session.reps, session.activeVL);
+    const totalDone = session.completedSets.reduce((a, s) => a + s.reps, 0) + session.reps.length;
+    $('statTotal').textContent = totalDone;
+
+    const vlEl = $('statTrendVL');
+    vlEl.textContent = `%${Math.round(m.ewma)}`;
+    vlEl.className = 'val ' + (m.hyst === 3 ? 'red' : m.hyst === 2 ? 'orange' : m.hyst === 1 ? 'yel' : 'neon');
+    $('statPred').textContent = m.eRIR === null ? '--' : `~${m.eRIR}`;
+
+    if (session.blocked) {
+      touchPad.className = 'stop-mode';
+      $('stateBanner').textContent = 'BLOK / KİLİT AKTİF';
+      $('repBig').textContent = 'DUR';
+      $('padHint').textContent = session.activeMode;
+      $('padSub').textContent = 'Güvenlik öncelik kilidi devrede';
+      return;
+    }
+
+    if (session.inRest) {
+      touchPad.className = 'rest-mode';
+      return;
+    }
+
+    touchPad.className = m.hyst > 0 ? `st-${m.hyst}` : '';
+    $('stateBanner').textContent = STATE_BANNERS[m.hyst];
+    $('repBig').textContent = session.reps.length;
+
+    const setNum = session.currentSetIdx + 1;
+    const isBonus = session.currentSetIdx >= session.planSets.length;
+    const curTarget = session.planSets[session.currentSetIdx] || session.planSets[session.planSets.length - 1] || 10;
+    if (session.reps.length === 0) {
+      $('padHint').textContent = isBonus
+        ? 'PLAN TAMAMLANDI • KAYDET VEYA EK SET YAP'
+        : `SET ${setNum} HAZIR (HEDEF ${curTarget}) • DOKUNARAK BAŞLA`;
+      $('padSub').textContent = 'Döngü: -- | Dip: -- | CV: %0 | Kalan: --';
+    } else {
+      const last = session.reps[session.reps.length - 1];
+      const cycStr = last.cycleMs ? `${(last.cycleMs / 1000).toFixed(2)}s${last.pausedOutlier ? ' (Ara)' : ''}` : 'Kalibre';
+      const dwStr = last.dwellMs ? `${last.dwellMs}ms${last.dwellMs > 480 ? '!' : ''}` : '--';
+      $('padHint').textContent = m.hyst === 3
+        ? 'KIRMIZI KİLİT — SETİ BİTİR (HATALIYSA SETİ SIFIRLA)'
+        : `${isBonus ? 'EK SET' : 'SET ' + setNum} • HEDEF: ${curTarget} TEKRAR`;
+      $('padSub').textContent = `Döngü: ${cycStr} | Dip: ${dwStr} | CV: %${m.cv} | Kalan: ${m.eRIR === null ? '--' : m.eRIR}`;
+    }
+
+    const baseStr = m.tBest ? `${(m.tBest / 1000).toFixed(2)}s` : '--';
+    const readout = $('chartReadout');
+    readout.textContent = `Baz: ${baseStr} | CV: %${m.cv} | Eğim: ${m.slope >= 0 ? '+' : ''}${m.slope}`;
+    readout.style.color = m.hyst === 3 ? 'var(--red)' : m.hyst === 2 ? 'var(--orange)' : m.hyst === 1 ? 'var(--yellow)' : 'var(--neon)';
+  }
+
+  // ========================
+  // HIGH-DPI CANLI VBT CANVAS
+  // ========================
+  function drawVLChart(metricsOpt = null) {
+    const canvas = $('vlCanvas');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width || 320));
+    const h = Math.max(96, Math.round(rect.height || 112));
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 26, padR = 10, padT = 10, padB = 18;
+    const cw = w - padL - padR;
+    const ch = h - padT - padB;
+    const targetVL = session.activeVL || 20;
+    const maxY = Math.max(targetVL * 1.45, 30);
+    const yOf = (val) => padT + ch - clamp(val / maxY, 0, 1) * ch;
+
+    [
+      { from: 0, to: targetVL * 0.5, col: 'rgba(57,255,20,0.06)' },
+      { from: targetVL * 0.5, to: targetVL * 0.85, col: 'rgba(255,214,0,0.06)' },
+      { from: targetVL * 0.85, to: targetVL * 1.05, col: 'rgba(255,107,0,0.08)' },
+      { from: targetVL * 1.05, to: maxY, col: 'rgba(255,46,76,0.10)' }
+    ].forEach((b) => {
+      const y1 = yOf(b.to);
+      const y2 = yOf(b.from);
+      ctx.fillStyle = b.col;
+      ctx.fillRect(padL, y1, cw, Math.max(0, y2 - y1));
+    });
+
+    const yTgt = yOf(targetVL);
+    ctx.strokeStyle = 'rgba(255,107,0,0.75)';
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, yTgt);
+    ctx.lineTo(padL + cw, yTgt);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#8495A6';
+    ctx.font = '9px monospace';
+    ctx.fillText('0%', 3, yOf(0) + 3);
+    ctx.fillText(`${targetVL}%`, 2, yTgt + 3);
+    ctx.fillText(`${Math.round(maxY)}%`, 2, padT + 7);
+
+    const reps = session.reps;
+    if (reps.length === 0) {
+      ctx.fillStyle = '#536475';
+      ctx.font = '10px monospace';
+      ctx.fillText('Tekrar başladığında canlı hız kaybı eğrisi çizilir...', padL + 8, padT + ch / 2 + 3);
+      return;
+    }
+
+    const curTgt = session.planSets[session.currentSetIdx] || session.planSets[session.planSets.length - 1] || 10;
+    const totalSlots = Math.max(reps.length + 2, curTgt + 1);
+    const xOf = (idx) => padL + (idx / Math.max(1, totalSlots - 1)) * cw;
+
+    reps.forEach((r, idx) => {
+      const x = xOf(idx);
+      const y = yOf(r.rawVL);
+      ctx.fillStyle = r.pausedOutlier ? 'rgba(179,136,255,0.85)' : 'rgba(0,229,255,0.45)';
+      ctx.beginPath();
+      ctx.arc(x, y, r.pausedOutlier ? 3.5 : 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = session.hystState === 3 ? '#FF2E4C'
+      : session.hystState === 2 ? '#FF6B00'
+      : session.hystState === 1 ? '#FFD600' : '#39FF14';
+    ctx.beginPath();
+    reps.forEach((r, idx) => {
+      const x = xOf(idx);
+      const y = yOf(r.ewmaVL);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    const last = reps[reps.length - 1];
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    ctx.arc(xOf(reps.length - 1), yOf(last.ewmaVL), 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    const m = metricsOpt || computeMetricsFromReps(reps, targetVL);
+    if (reps.length >= 3 && m.slope > 0.2) {
+      const x1 = xOf(reps.length - 1);
+      const y1 = yOf(last.ewmaVL);
+      const projIdx = Math.min(totalSlots - 1, reps.length - 1 + Math.max(1, m.eRIR || 2));
+      const projVal = last.ewmaVL + m.slope * (projIdx - (reps.length - 1));
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(xOf(projIdx), yOf(projVal));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // ========================
+  // SET BİTİRME / SIFIRLAMA / DİNLENME
+  // ========================
+  function summarizeActiveSet() {
+    const m = computeMetricsFromReps(session.reps, session.activeVL);
+    const repCount = session.reps.length;
+    const curTarget = session.planSets[session.currentSetIdx] || session.planSets[session.planSets.length - 1] || repCount;
+    const dwells = session.reps.map(r => r.dwellMs).filter(d => d > 0);
+    const avgDwell = dwells.length ? Math.round(dwells.reduce((a, b) => a + b, 0) / dwells.length) : 0;
+    const maxVL = Math.max(...session.reps.map(r => r.ewmaVL), 0);
+    return { reps: repCount, target: curTarget, peakState: m.hyst, endVL: m.ewma, maxVL: round1(maxVL), cv: m.cv, avgDwell };
+  }
+
+  function resetCurrentSetOnly() {
+    if (session.inRest) {
+      toast('Dinlenme aktifken aktif set boş.');
+      return;
+    }
+    session.reps = [];
+    session.tBest = null;
+    session.ewmaVL = 0;
+    session.hystState = 0;
+    session.orangeConsecLow = 0;
+    session.pendingDownIdx = -1;
+    session.lastDownTs = 0;
+    saveDraft();
+    renderSetPills();
+    updatePadDisplay();
+    drawVLChart();
+    vibrate(30);
+    toast('Aktif set sıfırlandı (tamamlanan setler ve kayıtlar korundu).', 2500);
+  }
+
+  function discardEntireSession(skipConfirm = false) {
+    if (!skipConfirm && hasActiveProgress()) {
+      if (!confirm('Bu antrenmandaki tüm setler KAYDEDİLMEDEN sıfırlansın mı? (Geçmiş kayıtlar ve motor etkilenmez)')) return;
+    }
+    clearInterval(session.restTimerId);
+    session.inRest = false;
+    session.completedSets = [];
+    session.realRests = [];
+    session.reps = [];
+    session.tBest = null;
+    session.ewmaVL = 0;
+    session.hystState = 0;
+    session.orangeConsecLow = 0;
+    session.pendingDownIdx = -1;
+    session.lastDownTs = 0;
+    session.currentSetIdx = 0;
+    session.pendingStopLoss = false;
+    $('restCard').style.display = 'none';
+    $('btnFinishSet').textContent = 'SETİ BİTİR & DİNLEN';
+    clearDraft();
+    applyPrescriptionToUI(true);
+    drawVLChart();
+    toast('Seans kaydetmeden tamamen sıfırlandı.', 2600);
+  }
+
+  function finishCurrentSet() {
+    if (session.blocked) return;
+    if (session.inRest) {
+      endRestAndStartNext();
+      return;
+    }
+    if (session.reps.length === 0) {
+      toast('Bu sette henüz tekrar yok.');
+      return;
+    }
+
+    const summary = summarizeActiveSet();
+    session.completedSets.push(summary);
+
+    let nextRest = session.activeRest;
+    let restReason = `Standart (${session.activeRest}s)`;
+    const nextIdx = session.currentSetIdx + 1;
+
+    if (summary.peakState === 3 && summary.reps < summary.target) {
+      for (let i = nextIdx; i < session.planSets.length; i++) {
+        session.planSets[i] = Math.max(3, Math.round(session.planSets[i] * 0.85));
+        session.adaptedFlags[i] = true;
+      }
+      nextRest = clamp(session.activeRest + 20, 60, 210);
+      restReason = 'Erken Kırmızı (+20s, kalan -%15)';
+      toast('Canlı Adaptasyon: Kalan setler -%15, dinlenme +20 sn.', 3000);
+    } else if (summary.peakState <= 1 && summary.endVL < session.activeVL * 0.55 && summary.reps >= summary.target) {
+      if (nextIdx < session.planSets.length) {
+        session.planSets[nextIdx] = session.planSets[nextIdx] + 1;
+        session.adaptedFlags[nextIdx] = true;
+      }
+      nextRest = clamp(session.activeRest - 15, 60, 210);
+      restReason = 'Taze Bitiş (-15s, sonraki +1)';
+    }
+
+    session.reps = [];
+    session.tBest = null;
+    session.ewmaVL = 0;
+    session.hystState = 0;
+    session.orangeConsecLow = 0;
+    session.lastDownTs = 0;
+    session.currentSetIdx = nextIdx;
+
+    renderSetPills();
+    drawVLChart();
+
+    if (nextIdx >= session.planSets.length) {
+      saveDraft();
+      speak('Planlanan setler tamamlandı, kaydedip yarına geçebilirsin', true);
+      toast('Tüm planlı setler bitti! KAYDET & YARINA GEÇ butonuna bas.', 3600);
+      updatePadDisplay();
+      return;
+    }
+
+    resumeRestTimer(Date.now(), nextRest, restReason);
+    speak(`Set tamam. ${session.restTargetSec} saniye dinlen`, true);
+    saveDraft();
+  }
+
+  function resumeRestTimer(startTs, targetSec, reason) {
+    session.inRest = true;
+    session.restStartTs = startTs;
+    session.restTargetSec = clamp(targetSec, 60, 210);
+    session.restWarned10 = false;
+    session.restDoneSpoken = false;
+
+    $('restCard').style.display = 'block';
+    $('restReason').textContent = reason;
+    $('btnFinishSet').textContent = 'DİNLENMEYİ BİTİR & SETE GEÇ';
+    touchPad.className = 'rest-mode';
+    $('stateBanner').textContent = 'GERÇEK SÜRE DİNLENME';
+
+    clearInterval(session.restTimerId);
+    const tick = () => {
+      const elapsed = Math.floor((Date.now() - session.restStartTs) / 1000);
+      const rem = session.restTargetSec - elapsed;
+      if (rem > 0) {
+        const mm = Math.floor(rem / 60);
+        const ss = String(rem % 60).padStart(2, '0');
+        $('repBig').textContent = `${mm}:${ss}`;
+        $('padHint').textContent = `SONRAKİ: SET ${session.currentSetIdx + 1} (HEDEF ${session.planSets[session.currentSetIdx] || '-'})`;
+        $('padSub').textContent = `Geçen gerçek süre: ${elapsed} sn | Hedef: ${session.restTargetSec} sn`;
+        if (rem === 10 && !session.restWarned10) {
+          session.restWarned10 = true;
+          playBeep(760, 90, 'sine', 0.16);
+          speak('10 saniye', false);
+        }
+      } else {
+        const over = Math.abs(rem);
+        $('repBig').textContent = `+${over}s`;
+        $('padHint').textContent = 'DİNLENME DOLDU — SETE GEÇEBİLİRSİN';
+        $('padSub').textContent = `Geçen gerçek süre: ${elapsed} sn`;
+        if (!session.restDoneSpoken) {
+          session.restDoneSpoken = true;
+          playBeep(980, 140, 'sine', 0.22);
+          vibrate([80, 50, 80]);
+          speak('Süre doldu, sete hazırsın', true);
+        }
+      }
+    };
+    tick();
+    session.restTimerId = setInterval(tick, 250);
+  }
+
+  function endRestAndStartNext() {
+    if (!session.inRest) return;
+    clearInterval(session.restTimerId);
+    const realSec = Math.max(5, Math.round((Date.now() - session.restStartTs) / 1000));
+    session.realRests.push(realSec);
+    session.inRest = false;
+    $('restCard').style.display = 'none';
+    $('btnFinishSet').textContent = 'SETİ BİTİR & DİNLEN';
+    saveDraft();
+    toast(`Gerçek dinlenme kaydedildi: ${realSec} sn`, 2200);
+    updatePadDisplay();
+    drawVLChart();
+  }
+
+  $('btnFinishSet').addEventListener('click', finishCurrentSet);
+  $('btnRestDone').addEventListener('click', endRestAndStartNext);
+  $('btnRestMinus').addEventListener('click', () => {
+    session.restTargetSec = clamp(session.restTargetSec - 15, 60, 210);
+    saveDraft();
+  });
+  $('btnRestPlus').addEventListener('click', () => {
+    session.restTargetSec = clamp(session.restTargetSec + 15, 60, 210);
+    saveDraft();
+  });
+  document.querySelectorAll('.rest-preset').forEach((b) => {
+    b.addEventListener('click', () => {
+      session.restTargetSec = clamp(Number(b.dataset.sec) || DEFAULT_REST_BASE, 60, 210);
+      saveDraft();
+    });
+  });
+
+  $('btnUndoRep').addEventListener('click', () => {
+    if (session.reps.length === 0) {
+      toast('Geri alınacak tekrar yok.');
+      return;
+    }
+    session.reps.pop();
+    const m = computeMetricsFromReps(session.reps, session.activeVL);
+    session.tBest = m.tBest;
+    session.ewmaVL = m.ewma;
+    session.hystState = m.hyst;
+    session.orangeConsecLow = m.consecLow;
+    session.lastDownTs = session.reps.length ? session.reps[session.reps.length - 1].downTs : 0;
+    saveDraft();
+    renderSetPills();
+    updatePadDisplay(m);
+    drawVLChart(m);
+    vibrate(25);
+  });
+
+  $('btnResetSet').addEventListener('click', () => {
+    if (session.reps.length === 0) {
+      toast('Aktif set zaten boş.');
+      return;
+    }
+    resetCurrentSetOnly();
+  });
+  $('btnDiscardSession').addEventListener('click', () => discardEntireSession(false));
+
+  $('btnKeepDraft').addEventListener('click', () => {
+    $('draftBanner').style.display = 'none';
+    toast('Kaldığın yerden devam ediliyor.');
+  });
+  $('btnDropDraft').addEventListener('click', () => discardEntireSession(true));
+
+  $('btnCopyTodayLog').addEventListener('click', () => {
+    if (state.logs.length) copyText(formatLogString(state.logs[0]));
+  });
+  $('btnUnlockExtra').addEventListener('click', () => {
+    extraSessionUnlocked = true;
+    applyPrescriptionToUI(true);
+    drawVLChart();
+    toast('Bugün için ek seans ekranı açıldı.');
+  });
+
+  // ========================
+  // STOP-LOSS / HATA AYIRIM MODALI
+  // ========================
+  $('btnStopLoss').addEventListener('click', () => {
+    playBeep(300, 140, 'sawtooth', 0.2);
+    vibrate([90, 50, 90]);
+    $('stopChoiceModal').style.display = 'block';
+  });
+  $('btnStopCancel').addEventListener('click', () => { $('stopChoiceModal').style.display = 'none'; });
+  $('btnStopResetSet').addEventListener('click', () => {
+    $('stopChoiceModal').style.display = 'none';
+    resetCurrentSetOnly();
+  });
+  $('btnStopDiscardAll').addEventListener('click', () => {
+    $('stopChoiceModal').style.display = 'none';
+    discardEntireSession(true);
+  });
+  $('btnStopRealSave').addEventListener('click', () => {
+    $('stopChoiceModal').style.display = 'none';
+    speak('Yara stop loss kaydı açıldı', true);
+    openSaveModal(true);
+  });
+
+  // ========================
+  // KAYIT & BANISTER-KALMAN GÜNCELLEME + UNDO SNAPSHOT
+  // ========================
+  function calcWeightedStats(setsList) {
+    const valid = setsList.filter(s => s.reps >= 3);
+    const pool = valid.length ? valid : setsList;
+    const wSum = pool.reduce((a, s) => a + s.reps, 0);
+    if (!wSum) return { avgVL: 0, avgCV: 0 };
+    const avgVL = Math.round(pool.reduce((a, s) => a + s.endVL * s.reps, 0) / wSum);
+    const avgCV = round1(pool.reduce((a, s) => a + s.cv * s.reps, 0) / wSum);
+    return { avgVL, avgCV };
+  }
+
+  function getPreviewSets() {
+    const copy = session.completedSets.slice();
+    if (session.reps.length > 0) copy.push(summarizeActiveSet());
+    return copy;
+  }
+
+  function openSaveModal(isStopLoss = false) {
+    const previewSets = getPreviewSets();
+    if (previewSets.length === 0 && !isStopLoss) {
+      toast('Kaydedilecek tamamlanmış set yok.');
+      return;
+    }
+
+    session.pendingStopLoss = isStopLoss;
+    const setsArr = previewSets.map(s => s.reps);
+    const total = setsArr.reduce((a, b) => a + b, 0);
+    const { avgVL } = calcWeightedStats(previewSets);
+    const peakIdx = previewSets.length ? Math.max(...previewSets.map(s => s.peakState)) : 0;
+    const avgRest = session.realRests.length
+      ? Math.round(session.realRests.reduce((a, b) => a + b, 0) / session.realRests.length)
+      : session.activeRest;
+
+    $('saveSummaryText').textContent =
+      `Setler: [${setsArr.join('-') || '0'}] (Toplam: ${total}) | Ort. VL: %${avgVL} | Pik: ${STATE_NAMES[peakIdx]} | Gerçek Dinl: ${avgRest}s${isStopLoss ? ' | STOP-LOSS AKTİF' : ''}`;
+    $('mNRT').value = getCurrentNrtDay();
+    if (isStopLoss) {
+      $('mWound').value = 'Hafif Gerilme';
+      $('mNote').value = 'STOP-LOSS (Yara/Ağrı) ile sonlandırıldı';
+    } else {
+      $('mWound').value = $('rdWound').value === 'clean' ? 'Temiz / Kuru' : 'Hafif Gerilme';
+      $('mNote').value = '';
+    }
+    $('saveModal').style.display = 'block';
+  }
+
+  $('btnFinishSession').addEventListener('click', () => openSaveModal(false));
+  $('btnCancelSave').addEventListener('click', () => {
+    session.pendingStopLoss = false;
+    $('saveModal').style.display = 'none';
+  });
+  $('btnSaveModalDiscard').addEventListener('click', () => {
+    $('saveModal').style.display = 'none';
+    discardEntireSession(true);
+  });
+
+  function formatLogString(log) {
+    const setsStr = (log.sets && log.sets.length) ? log.sets.join('-') : '0';
+    const nextSetsStr = (log.nextRx && log.nextRx.sets) ? log.nextRx.sets.join('-') : '0';
+    const cnsStr = log.cnsHz >= MIN_CNS_HZ ? `${log.cnsHz}Hz` : '--';
+    return `[Core-OS v4.4 Log | ${log.ts} | Teff=${round2(log.teff)} | CTL:${round1(log.ctl)}/ATL:${round1(log.atl)}/TSB:${round1(log.tsb)} | Setler:[${setsStr}] | VL:%${log.avgVL}/%${log.targetVL} | Pik:${log.peakState} | CV:%${log.cv} | Düşüş:%${log.cnsDrop} | GerçekDinl:${log.realRestAvg}s | RIR:${log.rir} | CNS:${cnsStr} | Yara:${log.wound} | Yarın:[${nextSetsStr}] ${log.nextRx.rest}s (${log.nextRx.mode})]`;
+  }
+
+  async function copyText(txt) {
+    try {
+      await navigator.clipboard.writeText(txt);
+      toast('Sohbet logu panoya kopyalandı!', 2500);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Sohbet logu panoya kopyalandı!', 2500);
+    }
+  }
+
+  $('btnConfirmSave').addEventListener('click', () => {
+    state.prevSnapshot = {
+      teff: state.teff,
+      ctl: state.ctl,
+      atl: state.atl,
+      restBase: state.restBase,
+      streak: state.streak,
+      lastWorkoutDate: state.lastWorkoutDate,
+      lastDecayDate: state.lastDecayDate,
+      lastStopLoss: state.lastStopLoss
+    };
+
+    if (session.inRest) endRestAndStartNext();
+    if (session.reps.length > 0) {
+      session.completedSets.push(summarizeActiveSet());
+      session.reps = [];
+    }
+
+    const isStopLoss = session.pendingStopLoss;
+    const setsArr = session.completedSets.map(s => s.reps);
+    const totalReps = setsArr.reduce((a, b) => a + b, 0);
+    const { avgVL, avgCV } = calcWeightedStats(session.completedSets);
+    const peakIdx = session.completedSets.length ? Math.max(...session.completedSets.map(s => s.peakState)) : 0;
+    const realRestAvg = session.realRests.length
+      ? Math.round(session.realRests.reduce((a, b) => a + b, 0) / session.realRests.length)
+      : session.activeRest;
+
+    const rir = Number($('mRIR').value);
+    const wound = $('mWound').value;
+    const weight = $('mWeight').value.trim();
+    const note = $('mNote').value.trim();
+
+    const today = todayStr();
+    const sameDaySecondSession = (state.lastWorkoutDate === today);
+    const vlFactor = 0.85 + (avgVL / 100);
+    const rirFactor = 1 + Math.max(0, (2 - rir) * 0.08);
+    const workFatigueFactor = $('rdFatigue').value === 'heavy' ? 1.15 : ($('rdFatigue').value === 'fresh' ? 0.96 : 1.0);
+    const impulse = totalReps * vlFactor * rirFactor * workFatigueFactor;
+
+    const kCTL = 1 - Math.exp(-1 / 28);
+    const kATL = 1 - Math.exp(-1 / 6);
+    if (sameDaySecondSession) {
+      state.ctl = round1(state.ctl + impulse * kCTL);
+      state.atl = round1(state.atl + impulse * kATL);
+    } else {
+      state.ctl = round1(state.ctl * Math.exp(-1 / 28) + impulse * kCTL);
+      state.atl = round1(state.atl * Math.exp(-1 / 6) + impulse * kATL);
+    }
+    const tsb = round1(state.ctl - state.atl);
+
+    if (totalReps >= 15 && !isStopLoss) {
+      const validSets = session.completedSets.filter(s => s.reps >= 5);
+      if (validSets.length > 0) {
+        let bestObj = validSets[0];
+        for (const s of validSets) {
+          if (s.reps > bestObj.reps || (s.reps === bestObj.reps && s.endVL < bestObj.endVL)) bestObj = s;
+        }
+        const fVL = clamp(0.24 + 0.0145 * bestObj.endVL, 0.35, 0.92);
+        const rirAdj = (rir - 2) * 1.1;
+        let tObs = (bestObj.reps / fVL) + rirAdj;
+        if (rir >= 3 && bestObj.endVL <= session.activeVL * 0.80) {
+          tObs = Math.max(tObs, state.teff + 0.6);
+        }
+        const clampedObs = clamp(tObs, state.teff - 2.0, state.teff + 2.0);
+        state.teff = round2(state.teff + 0.35 * (clampedObs - state.teff));
+      }
+    }
+
+    if (session.realRests.length > 0) {
+      const restAdj = peakIdx === 3 ? 10 : (peakIdx <= 1 && avgVL < 12 ? -5 : 0);
+      state.restBase = clamp(Math.round((0.7 * state.restBase + 0.3 * (realRestAvg + restAdj)) / 5) * 5, 60, 150);
+    }
+
+    const severeWound = (wound === 'Kızarıklık / Sızıntı');
+    state.lastStopLoss = isStopLoss || severeWound;
+    if (!sameDaySecondSession) {
+      state.streak = state.lastStopLoss ? 0 : Math.min(5, state.streak + 1);
+    } else if (state.lastStopLoss) {
+      state.streak = 0;
+    }
+    state.lastWorkoutDate = today;
+    state.lastDecayDate = today;
+
+    const nextRx = computePrescription({
+      fatigue: 'normal',
+      nrt: $('rdNRT').value,
+      wound: severeWound ? 'suspect' : (wound === 'Hafif Gerilme' ? 'sensitive' : 'clean'),
+      forceStopLoss: isStopLoss || severeWound
+    });
+
+    const isCnsToday = state.cnsLastDate === today && state.cnsLastHz >= MIN_CNS_HZ;
+    const logEntry = {
+      ts: nowStamp(),
+      teff: state.teff,
+      ctl: state.ctl,
+      atl: state.atl,
+      tsb,
+      sets: setsArr,
+      totalReps,
+      avgVL,
+      targetVL: session.activeVL,
+      peakState: STATE_NAMES[peakIdx],
+      cv: avgCV,
+      cnsDrop: isCnsToday ? state.cnsDropPct : 0,
+      realRestAvg,
+      rir,
+      cnsHz: isCnsToday ? state.cnsLastHz : 0,
+      wound,
+      weight,
+      note,
+      stopLoss: isStopLoss,
+      nextRx: { sets: nextRx.sets, rest: nextRx.rest, vl: nextRx.vl, mode: nextRx.mode }
+    };
+
+    state.logs.unshift(logEntry);
+    saveState();
+
+    extraSessionUnlocked = false;
+    session.completedSets = [];
+    session.realRests = [];
+    session.reps = [];
+    session.currentSetIdx = 0;
+    session.pendingStopLoss = false;
+    session.lastDownTs = 0;
+    clearDraft();
+
+    $('saveModal').style.display = 'none';
+    syncSettingsInputs();
+    renderLogs();
+    applyPrescriptionToUI(true);
+    drawVLChart();
+    copyText(formatLogString(logEntry));
+  });
+
+  $('btnUndoLastSave').addEventListener('click', () => {
+    if (!state.prevSnapshot || state.logs.length === 0) {
+      toast('Geri alınabilecek son kayıt anlık görüntüsü yok.');
+      return;
+    }
+    if (!confirm(`Son kayıt (${state.logs[0].ts}) silinip motor önceki haline döndürülsün mü?`)) return;
+    const snap = state.prevSnapshot;
+    state.teff = snap.teff;
+    state.ctl = snap.ctl;
+    state.atl = snap.atl;
+    state.restBase = snap.restBase;
+    state.streak = snap.streak;
+    state.lastWorkoutDate = snap.lastWorkoutDate;
+    state.lastDecayDate = snap.lastDecayDate;
+    state.lastStopLoss = snap.lastStopLoss;
+    state.prevSnapshot = null;
+    state.logs.shift();
+    extraSessionUnlocked = false;
+    saveState();
+    syncSettingsInputs();
+    renderLogs();
+    applyPrescriptionToUI(true);
+    toast('Son kayıt silindi ve adaptif motor önceki durumuna döndürüldü.', 3000);
+  });
+
+  // ========================
+  // TAB 2 & TAB 3 RENDER
+  // ========================
+  function renderAdaptiveTab() {
+    const rx = computePrescription({
+      fatigue: $('rdFatigue').value,
+      nrt: $('rdNRT').value,
+      wound: $('rdWound').value,
+      forceStopLoss: false
+    });
+    const tsb = round1(state.ctl - state.atl);
+
+    $('nextModePill').textContent = rx.mode;
+    $('nextModePill').className = 'badge ' + rx.badgeClass;
+    $('nextSetsText').textContent = rx.blocked
+      ? '[ DİNLENME / KİLİT ]  (Top: 0)'
+      : `[ ${rx.sets.join(' - ')} ]  (Top: ${rx.total})`;
+    $('nextMetaText').textContent = `Dinlenme: ${rx.rest} sn • VL Eşik: %${rx.vl} • 5+1 Seri: ${state.streak}/5 • NRT Gün ${getCurrentNrtDay()}`;
+    $('nextReasonText').textContent = rx.reason;
+
+    $('mTeff').textContent = round1(state.teff);
+    $('mCTL').textContent = round1(state.ctl);
+    $('mATL').textContent = round1(state.atl);
+    const tsbEl = $('mTSB');
+    tsbEl.textContent = `${tsb >= 0 ? '+' : ''}${tsb}`;
+    tsbEl.className = 'val ' + (tsb <= -8 ? 'red' : tsb <= -4 ? 'orange' : 'neon');
+    $('mCNS').textContent = state.cnsBaseHz >= MIN_CNS_HZ ? `${round2(state.cnsBaseHz)} Hz` : '--';
+    $('mRestBase').textContent = `${state.restBase}s`;
+  }
+
+  $('btnSimRestDay').addEventListener('click', () => {
+    state.ctl = round1(state.ctl * Math.exp(-1 / 28));
+    state.atl = round1(state.atl * Math.exp(-1 / 6));
+    state.streak = 0;
+    state.lastStopLoss = false;
+    state.cnsLastHz = 0;
+    state.cnsDropPct = 0;
+    state.lastDecayDate = todayStr();
+    saveState();
+    updateCNSUI();
+    applyPrescriptionToUI(true);
+    toast('+1 Dinlenme günü işlendi: ATL düşürüldü, 5+1 serisi sıfırlandı.');
+  });
+
+  $('btnResetEngine').addEventListener('click', () => {
+    if (!confirm('Motor T=22 ve 90 sn dinlenme tabanına sıfırlansın mı? (Geçmiş kayıtlar korunur)')) return;
+    state.teff = 22.0;
+    state.ctl = 42.0;
+    state.atl = 39.5;
+    state.restBase = DEFAULT_REST_BASE;
+    state.streak = 0;
+    state.lastStopLoss = false;
+    state.cnsBaseHz = 0;
+    state.cnsLastHz = 0;
+    state.cnsDropPct = 0;
+    state.cnsLastDate = '';
+    saveState();
+    syncSettingsInputs();
+    updateCNSUI();
+    applyPrescriptionToUI(true);
+    toast('Adaptif motor T=22 / 90 sn tabanına sıfırlandı.');
+  });
+
+  function renderLogs() {
+    $('logCount').textContent = `${state.logs.length} kayıt`;
+    $('btnUndoLastSave').disabled = !(state.prevSnapshot && state.logs.length > 0);
+    $('btnUndoLastSave').style.opacity = $('btnUndoLastSave').disabled ? '0.45' : '1';
+    const list = $('logList');
+    if (state.logs.length === 0) {
+      list.innerHTML = '<div class="sci-box">Henüz kayıtlı seans yok.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    state.logs.forEach((log) => {
+      const div = document.createElement('div');
+      div.className = 'log-item';
+      const cnsLabel = log.cnsHz >= MIN_CNS_HZ ? `${log.cnsHz}Hz` : '--';
+      div.innerHTML = `
+        <div class="log-head">
+          <span>${log.ts} • Teff ${round2(log.teff)}</span>
+          <span class="mono" style="color:var(--neon)">${log.totalReps} tekrar (TSB ${log.tsb >= 0 ? '+' : ''}${round1(log.tsb)})</span>
+        </div>
+        <div class="mono" style="font-size:10px; color:var(--muted); margin-bottom:4px;">
+          [${(log.sets || []).join('-')}] • VL:%${log.avgVL} • Pik:${log.peakState} • Dinl:${log.realRestAvg}s • CNS:${cnsLabel} • Yara:${log.wound}
+        </div>
+        <div class="mono" style="font-size:10px; color:var(--cyan); margin-bottom:5px;">
+          Sonraki Reçete: [${(log.nextRx && log.nextRx.sets || []).join('-')}] • ${log.nextRx ? log.nextRx.rest : DEFAULT_REST_BASE}s (${log.nextRx ? log.nextRx.mode : '-'})
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn sm';
+      btn.textContent = 'Sohbete Kopyala';
+      btn.addEventListener('click', () => copyText(formatLogString(log)));
+      div.appendChild(btn);
+      list.appendChild(div);
+    });
+  }
+
+  $('btnCopyLast').addEventListener('click', () => {
+    if (!state.logs.length) return toast('Kopyalanacak kayıt yok.');
+    copyText(formatLogString(state.logs[0]));
+  });
+
+  function exportJSONBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Core-OS_v4.4_Backup_${todayStr()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('JSON yedeği indirildi.');
+  }
+
+  $('btnExportJSON').addEventListener('click', exportJSONBackup);
+  $('btnExportJSON2').addEventListener('click', exportJSONBackup);
+  $('btnImportJSON').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        state = sanitizeState(parsed, false);
+        saveState();
+        syncSettingsInputs();
+        updateCNSUI();
+        renderLogs();
+        applyPrescriptionToUI(true);
+        toast('JSON yedeği yüklendi.');
+      } catch (err) {
+        toast('Geçersiz JSON dosyası!');
+      }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  // ========================
+  // ORTAM / DEPOLAMA KALICILIK / AYARLAR
+  // ========================
+  async function requestPersistentStorage(silent = false) {
+    if (navigator.storage && navigator.storage.persist) {
+      try {
+        const granted = await navigator.storage.persist();
+        if (!silent) toast(granted ? 'Kalıcı depolama (Storage Persist) onaylandı.' : 'Tarayıcı otomatik yönetimde (JSON yedeği önerilir).', 2800);
+        return granted;
+      } catch (e) {}
+    }
+    if (!silent) toast('Bu açılış modunda Storage Persist desteklenmiyor; haftalık JSON yedek alın.', 3000);
+    return false;
+  }
+
+  function renderSensorBar() {
+    const storeBadge = !storageWritable
+      ? { txt: '✕ Depolama Kapalı', cls: 'err' }
+      : isContentUri
+      ? { txt: '! Geçici URI (content://)', cls: 'err' }
+      : isSecureEnv
+      ? { txt: '● Kalıcı Depolama', cls: 'ok' }
+      : { txt: '● Yerel Depolama (file://)', cls: 'yel' };
+    const items = [
+      { txt: '● Pointer VBT', cls: 'ok' },
+      { txt: '● 90s PCr Baz', cls: 'ok' },
+      { txt: '● Banister-Kalman', cls: 'ok' },
+      { txt: '● Oto-Taslak', cls: 'cyn' },
+      storeBadge
+    ];
+    $('sensorBar').innerHTML = items.map(i => `<span class="badge ${i.cls}">${i.txt}</span>`).join('');
+  }
+
+  function initEnvUI() {
+    const badge = $('envBadge');
+    const proto = $('protoTag');
+    const alertBox = $('originAlert');
+    const diag = $('storageDiagBox');
+    proto.textContent = location.origin && location.origin !== 'null' ? location.origin : location.protocol;
+
+    if (!storageWritable) {
+      badge.textContent = 'DEPOLAMA KAPALI';
+      badge.className = 'badge err';
+      alertBox.className = 'alert-box blocked';
+      alertBox.style.display = 'block';
+      alertBox.innerHTML = '<strong>Uyarı:</strong> Tarayıcı bu görünümde <code>localStorage</code> yazımını engelliyor. Kapatınca veriler silinir — Chrome/Brave ile <strong>https://</strong> veya <strong>localhost</strong> üzerinden açın.';
+      diag.innerHTML = '<strong>Durum:</strong> Yazma başarısız. Veriler oturum kapandığında kaybolur.';
+    } else if (isContentUri) {
+      badge.textContent = 'GEÇİCİ ÖNİZLEME';
+      badge.className = 'badge err';
+      alertBox.className = 'alert-box blocked';
+      alertBox.style.display = 'block';
+      alertBox.innerHTML = '<strong>Kalıcılık Uyarısı (<code>content://</code>):</strong> Dosyayı İndirilenler / Dosya Yöneticisinden doğrudan açtığınızda Android her seferinde yeni geçici adres verebilir ve kayıtlar sıfırlanabilir. <strong>Kalıcı devam için:</strong> GitHub Pages (<code>https://</code>) adresini ana ekrana ekleyin veya <strong>Acode / Termux localhost</strong> kullanın.';
+      diag.innerHTML = '<strong>Protokol:</strong> <code>content://</code> (Riskli). Kapatıp açınca geçmiş sıfırlanırsa sebebi kod değil Android geçici URI mekanizmasıdır. Seans sonrası <strong>JSON Yedek</strong> alın.';
+    } else if (isSecureEnv) {
+      badge.textContent = 'KALICI • TAM MOD';
+      badge.className = 'badge ok';
+      alertBox.style.display = 'none';
+      diag.innerHTML = '<strong>Durum:</strong> Güvenli kaynak (<code>https://</code> veya <code>localhost</code>). Hem tamamlanan seanslar hem yarım kalan antrenman taslakları kapatıp açsan da kaldığın yerden devam eder. Samsung optimizasyonuna karşı ayda 1 JSON yedek alın.';
+      requestPersistentStorage(true);
+    } else if (isFileUri) {
+      badge.textContent = 'YEREL DOSYA';
+      badge.className = 'badge yel';
+      alertBox.className = 'alert-box info';
+      alertBox.style.display = 'block';
+      alertBox.innerHTML = '<strong>Yerel Dosya Modu (<code>file://</code>):</strong> Aynı dosya yolundan (tarayıcı yer imiyle) açtığın sürece kayıtlar ve yarım kalan seanslar korunur. Dosyayı taşıma veya adını değiştirme.';
+      diag.innerHTML = '<strong>Protokol:</strong> <code>file://</code>. Aynı adresle açıldıkça <code>localStorage</code> çalışır; en yüksek S23 kalıcılığı için GitHub Pages (<code>https://</code>) önerilir.';
+    }
+    renderSensorBar();
+  }
+
+  function syncSettingsInputs() {
+    $('inT').value = round1(state.teff);
+    $('inVL').value = state.cfg.baseVL;
+    $('inRestBase').value = state.restBase;
+    $('inDebounce').value = state.cfg.debounceMs;
+    $('inNRTStart').value = state.cfg.nrtStartDate || '2026-11-25';
+    $('inTTS').value = state.cfg.tts;
+    $('inVib').value = state.cfg.vib;
+    $('rdNRT').value = getCurrentNrtDay() <= 4 ? 'wave' : 'stable';
+  }
+
+  $('btnSaveCfg').addEventListener('click', () => {
+    state.teff = clamp(Number($('inT').value) || 22, 6, 150);
+    state.cfg.baseVL = clamp(Number($('inVL').value) || 20, 10, 35);
+    state.restBase = clamp(Math.round((Number($('inRestBase').value) || DEFAULT_REST_BASE) / 5) * 5, 60, 210);
+    state.cfg.debounceMs = clamp(Number($('inDebounce').value) || 650, 350, 1200);
+    state.cfg.nrtStartDate = $('inNRTStart').value || '2026-11-25';
+    state.cfg.tts = $('inTTS').value;
+    state.cfg.vib = $('inVib').value;
+    saveState();
+    applyPrescriptionToUI(true);
+    toast('Ayarlar kaydedildi.');
+  });
+
+  $('btnReqPersist').addEventListener('click', () => requestPersistentStorage(false));
+
+  $('btnTestAudioVib').addEventListener('click', () => {
+    playBeep(880, 110, 'sine', 0.2);
+    vibrate([50, 40, 50]);
+    speak('Core OS dört nokta dört lite, 90 saniye dinlenme aktif', true);
+    toast('Ses ve titreşim testi gönderildi.');
+  });
+
+  async function requestWakeLock() {
+    if (!('wakeLock' in navigator)) return false;
+    try {
+      wakeLockObj = await navigator.wakeLock.request('screen');
+      return true;
+    } catch (e) { return false; }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (wakeLockWanted && document.visibilityState === 'visible') requestWakeLock();
+  });
+
+  $('btnGyroWake').addEventListener('click', async () => {
+    if (!gyroActive && 'DeviceOrientationEvent' in window) {
+      window.addEventListener('deviceorientation', (ev) => {
+        if (ev.beta === null || ev.gamma === null) return;
+        const tilt = Math.sqrt(ev.beta * ev.beta + ev.gamma * ev.gamma);
+        $('tiltVal').textContent = `${tilt.toFixed(1)}°`;
+      });
+      gyroActive = true;
+    }
+    wakeLockWanted = true;
+    const ok = await requestWakeLock();
+    toast(ok ? 'WakeLock (Ekran Açık Tutma) ve Eğim ölçer aktif.' : 'Eğim ölçer aktif (WakeLock bu ortamda desteklenmiyor olabilir).');
+  });
+
+  // ========================
+  // SEKME & BİYOLOJİK GİRİŞ OLAYLARI
+  // ========================
+  document.querySelectorAll('#mainTabs .tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('#mainTabs .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      $('tab-' + target).classList.add('active');
+      if (target === 'train') drawVLChart();
+      if (target === 'adapt') renderAdaptiveTab();
+      if (target === 'logs') renderLogs();
+    });
+  });
+
+  ['rdFatigue', 'rdNRT', 'rdWound'].forEach((id) => {
+    $(id).addEventListener('change', () => {
+      applyPrescriptionToUI(true);
+      if (hasActiveProgress()) saveDraft();
+    });
+  });
+
+  window.addEventListener('resize', () => drawVLChart());
+
+  // ========================
+  // BAŞLATMA
+  // ========================
+  initEnvUI();
+  syncSettingsInputs();
+  updateCNSUI();
+  renderLogs();
+  applyPrescriptionToUI(true);
+  const restored = tryRestoreDraft();
+  if (restored) {
+    applyPrescriptionToUI(false);
+  }
+  drawVLChart();
+
+  if (state._purgedTestToday) {
+    toast('29 Kasım test kaydı temizlendi & dinlenme 90 sn kalibre edildi. Set 1 hazır!', 3800);
+  } else if (state._recalibratedRest) {
+    toast('v4.4: Submaksimal baz dinlenme 90 sn olarak güncellendi.', 3000);
+  } else if (state._sanitizedCns) {
+    toast('v4.4 Koruma: Geçersiz (<1.5 Hz) CNS kaydı otomatik temizlendi.', 3400);
+  }
+})();
+</script>
+</body>
+</html>
